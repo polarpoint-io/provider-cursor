@@ -1,0 +1,55 @@
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: RepoRuleset
+metadata:
+  name: require-review
+spec:
+  forProvider:
+    owner: acme
+    repo: rocket
+    name: require-review
+    description: Require an approving review and green CI before merging to main.
+    enforcement: active
+    kind: merge_branch
+    includedRefNames:
+      - refs/heads/main
+    # Set to false to let this resource be deleted.
+    deletionProtection: true
+    rule:
+      - pullRequest:
+          requiredApprovingReviewCount: 1
+          dismissStaleReviewsOnPush: true
+          requiredReviewThreadResolution: true
+      - requireStatusChecks:
+          requiredCheck:
+            - actorKind: app
+              actorId: app_01k2ja2000e0080000000000c1
+              groupKey: ci
+              runKey: test
+              name: Test
+      - requireBranchUpToDate: {}
+    bypassActor:
+      - bypassMode: always
+        user:
+          id: act_01k2ja2000e0080000000000u1
+  providerConfigRef:
+    name: default
+---
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: RepoRuleset
+metadata:
+  name: protect-main
+spec:
+  forProvider:
+    owner: acme
+    repo: rocket
+    name: protect-main
+    enforcement: active
+    kind: push_branch
+    includedRefNames:
+      - refs/heads/main
+    rule:
+      - deletion: {}
+      - nonFastForward: {}
+      - blockDirectUpdates: {}
+  providerConfigRef:
+    name: default

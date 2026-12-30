@@ -1,0 +1,26 @@
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: SSHCertificateAuthority
+metadata:
+  name: production
+spec:
+  forProvider:
+    namespace: acme
+    name: Acme production CA
+    publicKey: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f
+    # Set to false to let this resource be deleted.
+    deletionProtection: true
+  providerConfigRef:
+    name: default
+---
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: SSHCertificateRequirement
+metadata:
+  name: acme
+spec:
+  forProvider:
+    # The reference resolves once the authority exists on the namespace.
+    namespaceRef:
+      name: production
+    requireCertificates: true
+  providerConfigRef:
+    name: default

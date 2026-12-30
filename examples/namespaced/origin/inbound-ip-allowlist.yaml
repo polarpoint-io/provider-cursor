@@ -1,0 +1,30 @@
+apiVersion: origin.cursor.m.crossplane.io/v1alpha1
+kind: InboundIPAllowlistEntry
+metadata:
+  name: office
+  namespace: crossplane-system
+spec:
+  forProvider:
+    namespace: acme
+    cidr: 203.0.113.0/24
+    description: Office
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default
+---
+apiVersion: origin.cursor.m.crossplane.io/v1alpha1
+kind: InboundIPAllowlist
+metadata:
+  name: acme
+  namespace: crossplane-system
+spec:
+  forProvider:
+    # The reference resolves once the entry exists, so enforcement cannot start
+    # before the allowlist admits it. Make sure an entry covers the address this
+    # provider calls Cursor from.
+    namespaceRef:
+      name: office
+    enabled: true
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default

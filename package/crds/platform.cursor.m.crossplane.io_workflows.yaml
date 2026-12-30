@@ -1,0 +1,2466 @@
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.23.0
+  name: workflows.platform.cursor.m.crossplane.io
+spec:
+  group: platform.cursor.m.crossplane.io
+  names:
+    categories:
+    - crossplane
+    - managed
+    - cursor
+    kind: Workflow
+    listKind: WorkflowList
+    plural: workflows
+    singular: workflow
+  scope: Namespaced
+  versions:
+  - additionalPrinterColumns:
+    - jsonPath: .status.conditions[?(@.type=='Synced')].status
+      name: SYNCED
+      type: string
+    - jsonPath: .status.conditions[?(@.type=='Ready')].status
+      name: READY
+      type: string
+    - jsonPath: .metadata.annotations.crossplane\.io/external-name
+      name: EXTERNAL-NAME
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: AGE
+      type: date
+    name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        description: 'Workflow is the Schema for the Workflows API. Manages a Cursor
+          Automation: a prompt plus triggers (pull requests, pushes, CI completions,
+          cron, Slack, Linear, webhooks, PagerDuty, Sentry, Microsoft Teams) and actions
+          (PR comments, PRs, reviewers, check runs, MCP servers, Slack, Microsoft
+          Teams).'
+        properties:
+          apiVersion:
+            description: |-
+              APIVersion defines the versioned schema of this representation of an object.
+              Servers should convert recognized schemas to the latest internal value, and
+              may reject unrecognized values.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+            type: string
+          kind:
+            description: |-
+              Kind is a string value representing the REST resource this object represents.
+              Servers may infer this from the endpoint the client submits requests to.
+              Cannot be updated.
+              In CamelCase.
+              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+            type: string
+          metadata:
+            type: object
+          spec:
+            description: WorkflowSpec defines the desired state of Workflow
+            properties:
+              forProvider:
+                properties:
+                  action:
+                    description: (Attributes List) Actions the automation can perform.
+                      Each action block specifies one action type. (see below for
+                      nested schema)
+                    items:
+                      properties:
+                        approvePr:
+                          description: '(Attributes, Deprecated) Deprecated: allow
+                            the agent to approve the PR. Use pr_comment.allow_approve
+                            instead. (see below for nested schema)'
+                          type: object
+                        gitPr:
+                          description: (Attributes) Create a pull request. (see below
+                            for nested schema)
+                          type: object
+                        manageCheckRun:
+                          description: managed. (see below for nested schema)
+                          type: object
+                        mcp:
+                          description: (Attributes) Enable an MCP server for this
+                            automation. (see below for nested schema)
+                          properties:
+                            server:
+                              description: |-
+                                (String) MCP server name.
+                                MCP server name.
+                              type: string
+                            serverId:
+                              description: |-
+                                (Number) Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+                                Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+                              type: number
+                          type: object
+                        microsoftTeams:
+                          description: (Attributes) Trigger on Microsoft Teams channel
+                            messages. (see below for nested schema)
+                          properties:
+                            channelId:
+                              description: |-
+                                (String) Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+                                Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+                              type: string
+                            channelIds:
+                              description: |-
+                                (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                                Multiple Teams channel IDs (within team_id). Takes precedence over channel_id.
+                              items:
+                                type: string
+                              type: array
+                            generalized:
+                              description: |-
+                                (Boolean) If true, the agent can list and post to any team/channel dynamically.
+                                If true, the agent can list and post to any team/channel dynamically.
+                              type: boolean
+                            postAsThread:
+                              description: |-
+                                (Boolean) If true, post a parent message with the automation name and reply in the thread.
+                                If true, post a parent message with the automation name and reply in the thread.
+                              type: boolean
+                            respondInThread:
+                              description: |-
+                                (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                                If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                              type: boolean
+                            teamId:
+                              description: |-
+                                account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                                AAD group ID of the destination team. Required when generalized = false and channel_ids is empty.
+                              type: string
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID for the destination team. Required when generalized = false.
+                              type: string
+                          type: object
+                        prComment:
+                          description: (Attributes) Post a comment on the PR. (see
+                            below for nested schema)
+                          properties:
+                            allowApprove:
+                              description: |-
+                                (Boolean) If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+                                If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+                              type: boolean
+                            allowInlineComments:
+                              description: |-
+                                level comment is posted.
+                                If true, the agent can post a PR review with inline comments on specific diff lines; if false or unset, only a single top-level comment is posted.
+                              type: boolean
+                          type: object
+                        readMicrosoftTeams:
+                          description: only access to Microsoft Teams channels (ListMicrosoftTeamsChannels,
+                            ReadMicrosoftTeamsMessages tools). (see below for nested
+                            schema)
+                          type: object
+                        readSlack:
+                          description: only access to public Slack channels (ListSlackChannels,
+                            ReadSlackMessages tools). (see below for nested schema)
+                          type: object
+                        requestReviewers:
+                          description: (Attributes) Request reviewers on the PR. (see
+                            below for nested schema)
+                          type: object
+                        resolveReviewThreads:
+                          description: (Attributes) Let the agent mark its own prior
+                            PR review threads as addressed and resolve them on GitHub
+                            (ResolveReviewThreads tool). (see below for nested schema)
+                          type: object
+                        slack:
+                          description: (Attributes) Trigger on Slack messages. (see
+                            below for nested schema)
+                          properties:
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID to post to. Always equal to channels[0]; omit it and set channels instead. Leave both unset only when generalized = true.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs the agent may post to (e.g. C0123456789). With more than one entry the agent chooses among them per message. Must not be empty or contain duplicates when set; when only channel is set this is computed as [channel]. Leave both unset only when generalized = true.
+                              items:
+                                type: string
+                              type: array
+                            generalized:
+                              description: |-
+                                (Boolean) If true, the agent can list and post to any team/channel dynamically.
+                                If true, agent can list and send to any Slack channel or DM dynamically.
+                              type: boolean
+                            postAsThread:
+                              description: |-
+                                (Boolean) If true, post a parent message with the automation name and reply in the thread.
+                                If true, post a parent message with the automation name and reply in the thread.
+                              type: boolean
+                            respondInThread:
+                              description: |-
+                                (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                                Deprecated: the server ignores this flag and always replies in the triggering Slack thread. Kept for compatibility with existing configurations.
+                              type: boolean
+                          type: object
+                      type: object
+                    type: array
+                  description:
+                    description: |-
+                      text description shown in the Cursor dashboard.
+                      Optional free-text description shown in the Cursor dashboard.
+                    type: string
+                  disabledDefaultTools:
+                    description: |-
+                      (List of String) Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.
+                      Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.
+                    items:
+                      type: string
+                    type: array
+                  effortLevel:
+                    description: |-
+                      (String) Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.
+                      Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.
+                    type: string
+                  enabled:
+                    description: |-
+                      (Boolean) Whether the automation is enabled.
+                      Whether the automation is enabled.
+                    type: boolean
+                  environmentPublicId:
+                    description: |-
+                      (String) Public ID of the Cloud Agent environment this automation should run in.
+                      Public ID of the Cloud Agent environment this automation should run in.
+                    type: string
+                  gitBranch:
+                    description: |-
+                      git triggers. Defaults to main.
+                      Git branch for non-git triggers. Defaults to main.
+                    type: string
+                  gitRepo:
+                    description: |-
+                      git triggers (cron, slack, linear). E.g. github.com/org/repo.
+                      Git repository for non-git triggers (cron, slack, linear). E.g. github.com/org/repo.
+                    type: string
+                  memoryEnabled:
+                    description: |-
+                      (Boolean) Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+                      Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+                    type: boolean
+                  model:
+                    description: |-
+                      4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.
+                      Legacy model slug (e.g. claude-4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.
+                    type: string
+                  modelSelection:
+                    description: smart" with parameters = [{ id = "optimize_for",
+                      value = "cost" }] (Auto Cost) or value = "balanced" (Auto Balance)
+                      or "intelligence". Takes priority over model at run time; leave
+                      model unset when using it. (see below for nested schema)
+                    properties:
+                      maxMode:
+                        description: |-
+                          (Boolean) Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+                          Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+                        type: boolean
+                      modelId:
+                        description: |-
+                          smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.
+                          Catalog model ID (e.g. "auto-smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.
+                        type: string
+                      parameters:
+                        description: (Attributes List) Parameter values selecting
+                          a model variant, e.g. { id = "optimize_for", value = "cost"
+                          }. Parameter IDs must be unique. When omitted the server
+                          picks the model's default variant and reports its parameters
+                          here. (see below for nested schema)
+                        items:
+                          properties:
+                            id:
+                              description: |-
+                                (String) Automation ID.
+                                Parameter ID (e.g. optimize_for).
+                              type: string
+                            value:
+                              description: |-
+                                (String) Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+                                Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+                              type: string
+                          type: object
+                        type: array
+                    type: object
+                  name:
+                    description: |-
+                      (String) Display name for the automation.
+                      Display name for the automation.
+                    type: string
+                  privateWorker:
+                    description: (Attributes) Route this automation to private workers.
+                      An empty object targets any private worker; labels narrow the
+                      eligible workers. (see below for nested schema)
+                    properties:
+                      labels:
+                        additionalProperties:
+                          type: string
+                        description: |-
+                          worker selector labels. Label keys and values are matched exactly.
+                          Private-worker selector labels. Label keys and values are matched exactly.
+                        type: object
+                        x-kubernetes-map-type: granular
+                    type: object
+                  prompt:
+                    description: |-
+                      (String) The prompt text that defines what the agent should do.
+                      The prompt text that defines what the agent should do.
+                    type: string
+                  scope:
+                    description: |-
+                      (String) Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.
+                      Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.
+                    type: string
+                  skipInstall:
+                    description: |-
+                      (Boolean) Skip user install commands and cloud testing.
+                      Skip user install commands and cloud testing.
+                    type: boolean
+                  teamId:
+                    description: |-
+                      account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                      Numeric Cursor team ID to create and read the automation under. When unset, the team associated with the token is used. Requires a user token that is a member (or org admin) of the team; service-account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                    type: number
+                  trigger:
+                    description: (Attributes List) One or more triggers that start
+                      the automation. (see below for nested schema)
+                    items:
+                      properties:
+                        cron:
+                          description: (Attributes) Trigger on a cron schedule. (see
+                            below for nested schema)
+                          properties:
+                            schedule:
+                              description: |-
+                                (String) Cron expression (e.g. 0 9 * * *).
+                                Cron expression (e.g. 0 9 * * *).
+                              type: string
+                          type: object
+                        gitCiCompleted:
+                          description: (Attributes) Trigger when all CI checks complete
+                            on a PR (PR mode) or a specific branch (branch mode).
+                            (see below for nested schema)
+                          properties:
+                            branch:
+                              description: |-
+                                (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                                If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                              type: string
+                            condition:
+                              description: |-
+                                (String) Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.
+                                Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.
+                              type: string
+                            ignoreBaseFailures:
+                              description: |-
+                                (Boolean) If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+                                If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+                              type: boolean
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (e.g. org/repo). At least one is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitLabel:
+                          description: (Attributes) Trigger when a label is added
+                            to or removed from a GitHub pull request or issue. (see
+                            below for nested schema)
+                          properties:
+                            issues:
+                              description: |-
+                                (Boolean) Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+                                Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+                              type: boolean
+                            labelName:
+                              description: |-
+                                insensitive label name filter. Omit to match any label.
+                                Case-insensitive label name filter. Omit to match any label.
+                              type: string
+                            onAdded:
+                              description: |-
+                                (Boolean) Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+                                Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+                              type: boolean
+                            onRemoved:
+                              description: |-
+                                (Boolean) Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+                                Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+                              type: boolean
+                            pullRequests:
+                              description: |-
+                                (Boolean) Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+                                Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+                              type: boolean
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (owner/name or URL). At least one is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitPullRequest:
+                          description: (Attributes) Trigger on GitHub pull request
+                            events. (see below for nested schema)
+                          properties:
+                            commentContains:
+                              description: |-
+                                insensitive). Only used when pr_action is "commented".
+                                Only trigger if the comment body contains this text (case-insensitive). Only used when pr_action is "commented".
+                              type: string
+                            commentContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, comment_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            ignoreDraftPrs:
+                              description: |-
+                                (Boolean) Do not trigger on draft PRs.
+                                Do not trigger on draft PRs.
+                              type: boolean
+                            orgs:
+                              description: |-
+                                org).
+                                GitHub orgs to watch (e.g. example-org).
+                              items:
+                                type: string
+                              type: array
+                            prAction:
+                              description: |-
+                                (String) PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.
+                                PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.
+                              type: string
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (e.g. org/repo).
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitPush:
+                          description: (Attributes) Trigger on git push events. (see
+                            below for nested schema)
+                          properties:
+                            branch:
+                              description: |-
+                                (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                                Branch to watch.
+                              type: string
+                            repo:
+                              description: |-
+                                (String) Repository to watch.
+                                Repository to watch.
+                              type: string
+                          type: object
+                        linear:
+                          description: (Attributes) Trigger on Linear events. (see
+                            below for nested schema)
+                          properties:
+                            endOfCycle:
+                              description: (Attributes) Trigger at the end of a Linear
+                                cycle. (see below for nested schema)
+                              properties:
+                                cycleIds:
+                                  description: |-
+                                    (List of String) Optional Linear cycle IDs to match.
+                                    Optional Linear cycle IDs to match.
+                                  items:
+                                    type: string
+                                  type: array
+                              type: object
+                            issueCreated:
+                              description: (Attributes) Trigger when a Linear issue
+                                is created. (see below for nested schema)
+                              type: object
+                            projectIds:
+                              description: |-
+                                (List of String) Optional Linear project IDs to scope issue events.
+                                Optional Linear project IDs to scope issue events.
+                              items:
+                                type: string
+                              type: array
+                            statusChanged:
+                              description: (Attributes) Trigger when a Linear issue
+                                status changes. (see below for nested schema)
+                              properties:
+                                statusIds:
+                                  description: |-
+                                    (List of String) Optional Linear status IDs to match.
+                                    Optional Linear status IDs to match.
+                                  items:
+                                    type: string
+                                  type: array
+                              type: object
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                Optional Linear team IDs to scope cycle events.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        microsoftTeams:
+                          description: (Attributes) Trigger on Microsoft Teams channel
+                            messages. (see below for nested schema)
+                          properties:
+                            blockUnauthenticatedTeamsUsers:
+                              description: |-
+                                (Boolean) If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channelIds:
+                              description: |-
+                                (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                                Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                              items:
+                                type: string
+                              type: array
+                            messageContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if message contains this text (case-insensitive).
+                              type: string
+                            messageContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, message_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            teamId:
+                              description: |-
+                                account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                                AAD group ID for a single configured team. One of team_id or team_ids is required.
+                              type: string
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                AAD group IDs for multiple teams. Takes precedence over team_id when populated.
+                              items:
+                                type: string
+                              type: array
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID hosting the team.
+                              type: string
+                          type: object
+                        microsoftTeamsChannelCreated:
+                          description: (Attributes) Trigger when a new Microsoft Teams
+                            channel is created in a configured team. (see below for
+                            nested schema)
+                          properties:
+                            channelNameContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if the new channel name contains this text (case-insensitive).
+                              type: string
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                AAD group IDs of the teams to watch. At least one is required.
+                              items:
+                                type: string
+                              type: array
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID hosting the team.
+                              type: string
+                          type: object
+                        pagerduty:
+                          description: (Attributes) Trigger on PagerDuty incident
+                            events. Exactly one of incident_triggered, incident_acknowledged,
+                            incident_resolved, incident_escalated, or incident_any
+                            must be set. (see below for nested schema)
+                          properties:
+                            incidentAcknowledged:
+                              description: (Attributes) Trigger when an incident is
+                                acknowledged. (see below for nested schema)
+                              type: object
+                            incidentAny:
+                              description: (Attributes) Trigger on any incident event
+                                (triggered, acknowledged, resolved, escalated). (see
+                                below for nested schema)
+                              type: object
+                            incidentEscalated:
+                              description: (Attributes) Trigger when an incident is
+                                escalated. (see below for nested schema)
+                              type: object
+                            incidentResolved:
+                              description: (Attributes) Trigger when an incident is
+                                resolved. (see below for nested schema)
+                              type: object
+                            incidentTriggered:
+                              description: (Attributes) Trigger when an incident is
+                                triggered. (see below for nested schema)
+                              type: object
+                            serviceIds:
+                              description: |-
+                                (List of String) Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+                                Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        sentry:
+                          description: (Attributes) Trigger on Sentry issue webhooks.
+                            Exactly one of issue_created, issue_resolved, issue_assigned,
+                            issue_archived, issue_unresolved, or issue_any must be
+                            set. The Cursor Sentry integration must be connected for
+                            the owner before the automation can be saved. (see below
+                            for nested schema)
+                          properties:
+                            issueAny:
+                              description: (Attributes) Trigger on any Sentry issue
+                                event. (see below for nested schema)
+                              type: object
+                            issueArchived:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is archived. (see below for nested schema)
+                              type: object
+                            issueAssigned:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is assigned. (see below for nested schema)
+                              type: object
+                            issueCreated:
+                              description: (Attributes) Trigger when a Linear issue
+                                is created. (see below for nested schema)
+                              type: object
+                            issueResolved:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is resolved. (see below for nested schema)
+                              type: object
+                            issueUnresolved:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is marked unresolved. (see below for nested schema)
+                              type: object
+                            projectIds:
+                              description: |-
+                                (List of String) Optional Linear project IDs to scope issue events.
+                                Optional Sentry numeric project IDs (as strings) to scope the trigger to. Empty matches all projects in the organization.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        slack:
+                          description: (Attributes) Trigger on Slack messages. (see
+                            below for nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            completionReactionCustomEmoji:
+                              description: |-
+                                (String) Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+                                Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+                              type: string
+                            completionReactionMode:
+                              description: |-
+                                (String) Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.
+                                Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.
+                              type: string
+                            messageContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if message contains this text (case-insensitive).
+                              type: string
+                            messageContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, message_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            topLevelOnly:
+                              description: |-
+                                level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+                                If true, only top-level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+                              type: boolean
+                          type: object
+                        slackAnyReactionAdded:
+                          description: (Attributes) Trigger when any emoji reaction
+                            is added to a message in a Slack channel. (see below for
+                            nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            onlyOwnerReactions:
+                              description: |-
+                                (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                                If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                              type: boolean
+                          type: object
+                        slackChannelCreated:
+                          description: (Attributes) Trigger when a public Slack channel
+                            is created. (see below for nested schema)
+                          properties:
+                            channelNameContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if the new channel name contains this text (case-insensitive).
+                              type: string
+                          type: object
+                        slackMention:
+                          description: (Attributes) Trigger when the Cursor Slack
+                            app is mentioned in a Slack channel. (see below for nested
+                            schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        slackReactionAdded:
+                          description: (Attributes) Trigger when a specific emoji
+                            reaction is added to a message in a Slack channel. (see
+                            below for nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            emojiName:
+                              description: |-
+                                (String) Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+                                Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+                              type: string
+                            onlyOwnerReactions:
+                              description: |-
+                                (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                                If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                              type: boolean
+                          type: object
+                        userAllowlist:
+                          description: |-
+                            (List of String) Git usernames allowed to trigger this automation. Empty means all users.
+                            Git usernames allowed to trigger this automation. Empty means all users.
+                          items:
+                            type: string
+                          type: array
+                        webhook:
+                          description: (Attributes) Trigger on generic webhook POST
+                            requests. (see below for nested schema)
+                          type: object
+                      type: object
+                    type: array
+                type: object
+              initProvider:
+                description: |-
+                  THIS IS A BETA FIELD. It will be honored
+                  unless the Management Policies feature flag is disabled.
+                  InitProvider holds the same fields as ForProvider, with the exception
+                  of Identifier and other resource reference fields. The fields that are
+                  in InitProvider are merged into ForProvider when the resource is created.
+                  The same fields are also added to the terraform ignore_changes hook, to
+                  avoid updating them after creation. This is useful for fields that are
+                  required on creation, but we do not desire to update them after creation,
+                  for example because of an external controller is managing them, like an
+                  autoscaler.
+                properties:
+                  action:
+                    description: (Attributes List) Actions the automation can perform.
+                      Each action block specifies one action type. (see below for
+                      nested schema)
+                    items:
+                      properties:
+                        approvePr:
+                          description: '(Attributes, Deprecated) Deprecated: allow
+                            the agent to approve the PR. Use pr_comment.allow_approve
+                            instead. (see below for nested schema)'
+                          type: object
+                        gitPr:
+                          description: (Attributes) Create a pull request. (see below
+                            for nested schema)
+                          type: object
+                        manageCheckRun:
+                          description: managed. (see below for nested schema)
+                          type: object
+                        mcp:
+                          description: (Attributes) Enable an MCP server for this
+                            automation. (see below for nested schema)
+                          properties:
+                            server:
+                              description: |-
+                                (String) MCP server name.
+                                MCP server name.
+                              type: string
+                            serverId:
+                              description: |-
+                                (Number) Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+                                Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+                              type: number
+                          type: object
+                        microsoftTeams:
+                          description: (Attributes) Trigger on Microsoft Teams channel
+                            messages. (see below for nested schema)
+                          properties:
+                            channelId:
+                              description: |-
+                                (String) Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+                                Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+                              type: string
+                            channelIds:
+                              description: |-
+                                (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                                Multiple Teams channel IDs (within team_id). Takes precedence over channel_id.
+                              items:
+                                type: string
+                              type: array
+                            generalized:
+                              description: |-
+                                (Boolean) If true, the agent can list and post to any team/channel dynamically.
+                                If true, the agent can list and post to any team/channel dynamically.
+                              type: boolean
+                            postAsThread:
+                              description: |-
+                                (Boolean) If true, post a parent message with the automation name and reply in the thread.
+                                If true, post a parent message with the automation name and reply in the thread.
+                              type: boolean
+                            respondInThread:
+                              description: |-
+                                (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                                If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                              type: boolean
+                            teamId:
+                              description: |-
+                                account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                                AAD group ID of the destination team. Required when generalized = false and channel_ids is empty.
+                              type: string
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID for the destination team. Required when generalized = false.
+                              type: string
+                          type: object
+                        prComment:
+                          description: (Attributes) Post a comment on the PR. (see
+                            below for nested schema)
+                          properties:
+                            allowApprove:
+                              description: |-
+                                (Boolean) If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+                                If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+                              type: boolean
+                            allowInlineComments:
+                              description: |-
+                                level comment is posted.
+                                If true, the agent can post a PR review with inline comments on specific diff lines; if false or unset, only a single top-level comment is posted.
+                              type: boolean
+                          type: object
+                        readMicrosoftTeams:
+                          description: only access to Microsoft Teams channels (ListMicrosoftTeamsChannels,
+                            ReadMicrosoftTeamsMessages tools). (see below for nested
+                            schema)
+                          type: object
+                        readSlack:
+                          description: only access to public Slack channels (ListSlackChannels,
+                            ReadSlackMessages tools). (see below for nested schema)
+                          type: object
+                        requestReviewers:
+                          description: (Attributes) Request reviewers on the PR. (see
+                            below for nested schema)
+                          type: object
+                        resolveReviewThreads:
+                          description: (Attributes) Let the agent mark its own prior
+                            PR review threads as addressed and resolve them on GitHub
+                            (ResolveReviewThreads tool). (see below for nested schema)
+                          type: object
+                        slack:
+                          description: (Attributes) Trigger on Slack messages. (see
+                            below for nested schema)
+                          properties:
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID to post to. Always equal to channels[0]; omit it and set channels instead. Leave both unset only when generalized = true.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs the agent may post to (e.g. C0123456789). With more than one entry the agent chooses among them per message. Must not be empty or contain duplicates when set; when only channel is set this is computed as [channel]. Leave both unset only when generalized = true.
+                              items:
+                                type: string
+                              type: array
+                            generalized:
+                              description: |-
+                                (Boolean) If true, the agent can list and post to any team/channel dynamically.
+                                If true, agent can list and send to any Slack channel or DM dynamically.
+                              type: boolean
+                            postAsThread:
+                              description: |-
+                                (Boolean) If true, post a parent message with the automation name and reply in the thread.
+                                If true, post a parent message with the automation name and reply in the thread.
+                              type: boolean
+                            respondInThread:
+                              description: |-
+                                (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                                Deprecated: the server ignores this flag and always replies in the triggering Slack thread. Kept for compatibility with existing configurations.
+                              type: boolean
+                          type: object
+                      type: object
+                    type: array
+                  description:
+                    description: |-
+                      text description shown in the Cursor dashboard.
+                      Optional free-text description shown in the Cursor dashboard.
+                    type: string
+                  disabledDefaultTools:
+                    description: |-
+                      (List of String) Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.
+                      Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.
+                    items:
+                      type: string
+                    type: array
+                  effortLevel:
+                    description: |-
+                      (String) Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.
+                      Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.
+                    type: string
+                  enabled:
+                    description: |-
+                      (Boolean) Whether the automation is enabled.
+                      Whether the automation is enabled.
+                    type: boolean
+                  environmentPublicId:
+                    description: |-
+                      (String) Public ID of the Cloud Agent environment this automation should run in.
+                      Public ID of the Cloud Agent environment this automation should run in.
+                    type: string
+                  gitBranch:
+                    description: |-
+                      git triggers. Defaults to main.
+                      Git branch for non-git triggers. Defaults to main.
+                    type: string
+                  gitRepo:
+                    description: |-
+                      git triggers (cron, slack, linear). E.g. github.com/org/repo.
+                      Git repository for non-git triggers (cron, slack, linear). E.g. github.com/org/repo.
+                    type: string
+                  memoryEnabled:
+                    description: |-
+                      (Boolean) Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+                      Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+                    type: boolean
+                  model:
+                    description: |-
+                      4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.
+                      Legacy model slug (e.g. claude-4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.
+                    type: string
+                  modelSelection:
+                    description: smart" with parameters = [{ id = "optimize_for",
+                      value = "cost" }] (Auto Cost) or value = "balanced" (Auto Balance)
+                      or "intelligence". Takes priority over model at run time; leave
+                      model unset when using it. (see below for nested schema)
+                    properties:
+                      maxMode:
+                        description: |-
+                          (Boolean) Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+                          Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+                        type: boolean
+                      modelId:
+                        description: |-
+                          smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.
+                          Catalog model ID (e.g. "auto-smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.
+                        type: string
+                      parameters:
+                        description: (Attributes List) Parameter values selecting
+                          a model variant, e.g. { id = "optimize_for", value = "cost"
+                          }. Parameter IDs must be unique. When omitted the server
+                          picks the model's default variant and reports its parameters
+                          here. (see below for nested schema)
+                        items:
+                          properties:
+                            id:
+                              description: |-
+                                (String) Automation ID.
+                                Parameter ID (e.g. optimize_for).
+                              type: string
+                            value:
+                              description: |-
+                                (String) Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+                                Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+                              type: string
+                          type: object
+                        type: array
+                    type: object
+                  name:
+                    description: |-
+                      (String) Display name for the automation.
+                      Display name for the automation.
+                    type: string
+                  privateWorker:
+                    description: (Attributes) Route this automation to private workers.
+                      An empty object targets any private worker; labels narrow the
+                      eligible workers. (see below for nested schema)
+                    properties:
+                      labels:
+                        additionalProperties:
+                          type: string
+                        description: |-
+                          worker selector labels. Label keys and values are matched exactly.
+                          Private-worker selector labels. Label keys and values are matched exactly.
+                        type: object
+                        x-kubernetes-map-type: granular
+                    type: object
+                  prompt:
+                    description: |-
+                      (String) The prompt text that defines what the agent should do.
+                      The prompt text that defines what the agent should do.
+                    type: string
+                  scope:
+                    description: |-
+                      (String) Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.
+                      Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.
+                    type: string
+                  skipInstall:
+                    description: |-
+                      (Boolean) Skip user install commands and cloud testing.
+                      Skip user install commands and cloud testing.
+                    type: boolean
+                  teamId:
+                    description: |-
+                      account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                      Numeric Cursor team ID to create and read the automation under. When unset, the team associated with the token is used. Requires a user token that is a member (or org admin) of the team; service-account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                    type: number
+                  trigger:
+                    description: (Attributes List) One or more triggers that start
+                      the automation. (see below for nested schema)
+                    items:
+                      properties:
+                        cron:
+                          description: (Attributes) Trigger on a cron schedule. (see
+                            below for nested schema)
+                          properties:
+                            schedule:
+                              description: |-
+                                (String) Cron expression (e.g. 0 9 * * *).
+                                Cron expression (e.g. 0 9 * * *).
+                              type: string
+                          type: object
+                        gitCiCompleted:
+                          description: (Attributes) Trigger when all CI checks complete
+                            on a PR (PR mode) or a specific branch (branch mode).
+                            (see below for nested schema)
+                          properties:
+                            branch:
+                              description: |-
+                                (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                                If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                              type: string
+                            condition:
+                              description: |-
+                                (String) Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.
+                                Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.
+                              type: string
+                            ignoreBaseFailures:
+                              description: |-
+                                (Boolean) If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+                                If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+                              type: boolean
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (e.g. org/repo). At least one is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitLabel:
+                          description: (Attributes) Trigger when a label is added
+                            to or removed from a GitHub pull request or issue. (see
+                            below for nested schema)
+                          properties:
+                            issues:
+                              description: |-
+                                (Boolean) Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+                                Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+                              type: boolean
+                            labelName:
+                              description: |-
+                                insensitive label name filter. Omit to match any label.
+                                Case-insensitive label name filter. Omit to match any label.
+                              type: string
+                            onAdded:
+                              description: |-
+                                (Boolean) Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+                                Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+                              type: boolean
+                            onRemoved:
+                              description: |-
+                                (Boolean) Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+                                Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+                              type: boolean
+                            pullRequests:
+                              description: |-
+                                (Boolean) Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+                                Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+                              type: boolean
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (owner/name or URL). At least one is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitPullRequest:
+                          description: (Attributes) Trigger on GitHub pull request
+                            events. (see below for nested schema)
+                          properties:
+                            commentContains:
+                              description: |-
+                                insensitive). Only used when pr_action is "commented".
+                                Only trigger if the comment body contains this text (case-insensitive). Only used when pr_action is "commented".
+                              type: string
+                            commentContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, comment_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            ignoreDraftPrs:
+                              description: |-
+                                (Boolean) Do not trigger on draft PRs.
+                                Do not trigger on draft PRs.
+                              type: boolean
+                            orgs:
+                              description: |-
+                                org).
+                                GitHub orgs to watch (e.g. example-org).
+                              items:
+                                type: string
+                              type: array
+                            prAction:
+                              description: |-
+                                (String) PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.
+                                PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.
+                              type: string
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (e.g. org/repo).
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitPush:
+                          description: (Attributes) Trigger on git push events. (see
+                            below for nested schema)
+                          properties:
+                            branch:
+                              description: |-
+                                (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                                Branch to watch.
+                              type: string
+                            repo:
+                              description: |-
+                                (String) Repository to watch.
+                                Repository to watch.
+                              type: string
+                          type: object
+                        linear:
+                          description: (Attributes) Trigger on Linear events. (see
+                            below for nested schema)
+                          properties:
+                            endOfCycle:
+                              description: (Attributes) Trigger at the end of a Linear
+                                cycle. (see below for nested schema)
+                              properties:
+                                cycleIds:
+                                  description: |-
+                                    (List of String) Optional Linear cycle IDs to match.
+                                    Optional Linear cycle IDs to match.
+                                  items:
+                                    type: string
+                                  type: array
+                              type: object
+                            issueCreated:
+                              description: (Attributes) Trigger when a Linear issue
+                                is created. (see below for nested schema)
+                              type: object
+                            projectIds:
+                              description: |-
+                                (List of String) Optional Linear project IDs to scope issue events.
+                                Optional Linear project IDs to scope issue events.
+                              items:
+                                type: string
+                              type: array
+                            statusChanged:
+                              description: (Attributes) Trigger when a Linear issue
+                                status changes. (see below for nested schema)
+                              properties:
+                                statusIds:
+                                  description: |-
+                                    (List of String) Optional Linear status IDs to match.
+                                    Optional Linear status IDs to match.
+                                  items:
+                                    type: string
+                                  type: array
+                              type: object
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                Optional Linear team IDs to scope cycle events.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        microsoftTeams:
+                          description: (Attributes) Trigger on Microsoft Teams channel
+                            messages. (see below for nested schema)
+                          properties:
+                            blockUnauthenticatedTeamsUsers:
+                              description: |-
+                                (Boolean) If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channelIds:
+                              description: |-
+                                (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                                Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                              items:
+                                type: string
+                              type: array
+                            messageContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if message contains this text (case-insensitive).
+                              type: string
+                            messageContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, message_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            teamId:
+                              description: |-
+                                account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                                AAD group ID for a single configured team. One of team_id or team_ids is required.
+                              type: string
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                AAD group IDs for multiple teams. Takes precedence over team_id when populated.
+                              items:
+                                type: string
+                              type: array
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID hosting the team.
+                              type: string
+                          type: object
+                        microsoftTeamsChannelCreated:
+                          description: (Attributes) Trigger when a new Microsoft Teams
+                            channel is created in a configured team. (see below for
+                            nested schema)
+                          properties:
+                            channelNameContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if the new channel name contains this text (case-insensitive).
+                              type: string
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                AAD group IDs of the teams to watch. At least one is required.
+                              items:
+                                type: string
+                              type: array
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID hosting the team.
+                              type: string
+                          type: object
+                        pagerduty:
+                          description: (Attributes) Trigger on PagerDuty incident
+                            events. Exactly one of incident_triggered, incident_acknowledged,
+                            incident_resolved, incident_escalated, or incident_any
+                            must be set. (see below for nested schema)
+                          properties:
+                            incidentAcknowledged:
+                              description: (Attributes) Trigger when an incident is
+                                acknowledged. (see below for nested schema)
+                              type: object
+                            incidentAny:
+                              description: (Attributes) Trigger on any incident event
+                                (triggered, acknowledged, resolved, escalated). (see
+                                below for nested schema)
+                              type: object
+                            incidentEscalated:
+                              description: (Attributes) Trigger when an incident is
+                                escalated. (see below for nested schema)
+                              type: object
+                            incidentResolved:
+                              description: (Attributes) Trigger when an incident is
+                                resolved. (see below for nested schema)
+                              type: object
+                            incidentTriggered:
+                              description: (Attributes) Trigger when an incident is
+                                triggered. (see below for nested schema)
+                              type: object
+                            serviceIds:
+                              description: |-
+                                (List of String) Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+                                Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        sentry:
+                          description: (Attributes) Trigger on Sentry issue webhooks.
+                            Exactly one of issue_created, issue_resolved, issue_assigned,
+                            issue_archived, issue_unresolved, or issue_any must be
+                            set. The Cursor Sentry integration must be connected for
+                            the owner before the automation can be saved. (see below
+                            for nested schema)
+                          properties:
+                            issueAny:
+                              description: (Attributes) Trigger on any Sentry issue
+                                event. (see below for nested schema)
+                              type: object
+                            issueArchived:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is archived. (see below for nested schema)
+                              type: object
+                            issueAssigned:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is assigned. (see below for nested schema)
+                              type: object
+                            issueCreated:
+                              description: (Attributes) Trigger when a Linear issue
+                                is created. (see below for nested schema)
+                              type: object
+                            issueResolved:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is resolved. (see below for nested schema)
+                              type: object
+                            issueUnresolved:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is marked unresolved. (see below for nested schema)
+                              type: object
+                            projectIds:
+                              description: |-
+                                (List of String) Optional Linear project IDs to scope issue events.
+                                Optional Sentry numeric project IDs (as strings) to scope the trigger to. Empty matches all projects in the organization.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        slack:
+                          description: (Attributes) Trigger on Slack messages. (see
+                            below for nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            completionReactionCustomEmoji:
+                              description: |-
+                                (String) Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+                                Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+                              type: string
+                            completionReactionMode:
+                              description: |-
+                                (String) Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.
+                                Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.
+                              type: string
+                            messageContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if message contains this text (case-insensitive).
+                              type: string
+                            messageContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, message_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            topLevelOnly:
+                              description: |-
+                                level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+                                If true, only top-level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+                              type: boolean
+                          type: object
+                        slackAnyReactionAdded:
+                          description: (Attributes) Trigger when any emoji reaction
+                            is added to a message in a Slack channel. (see below for
+                            nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            onlyOwnerReactions:
+                              description: |-
+                                (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                                If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                              type: boolean
+                          type: object
+                        slackChannelCreated:
+                          description: (Attributes) Trigger when a public Slack channel
+                            is created. (see below for nested schema)
+                          properties:
+                            channelNameContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if the new channel name contains this text (case-insensitive).
+                              type: string
+                          type: object
+                        slackMention:
+                          description: (Attributes) Trigger when the Cursor Slack
+                            app is mentioned in a Slack channel. (see below for nested
+                            schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        slackReactionAdded:
+                          description: (Attributes) Trigger when a specific emoji
+                            reaction is added to a message in a Slack channel. (see
+                            below for nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            emojiName:
+                              description: |-
+                                (String) Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+                                Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+                              type: string
+                            onlyOwnerReactions:
+                              description: |-
+                                (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                                If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                              type: boolean
+                          type: object
+                        userAllowlist:
+                          description: |-
+                            (List of String) Git usernames allowed to trigger this automation. Empty means all users.
+                            Git usernames allowed to trigger this automation. Empty means all users.
+                          items:
+                            type: string
+                          type: array
+                        webhook:
+                          description: (Attributes) Trigger on generic webhook POST
+                            requests. (see below for nested schema)
+                          type: object
+                      type: object
+                    type: array
+                type: object
+              managementPolicies:
+                default:
+                - '*'
+                description: |-
+                  THIS IS A BETA FIELD. It is on by default but can be opted out
+                  through a Crossplane feature flag.
+                  ManagementPolicies specify the array of actions Crossplane is allowed to
+                  take on the managed and external resources.
+                  See the design doc for more information: https://github.com/crossplane/crossplane/blob/499895a25d1a1a0ba1604944ef98ac7a1a71f197/design/design-doc-observe-only-resources.md?plain=1#L223
+                  and this one: https://github.com/crossplane/crossplane/blob/444267e84783136daa93568b364a5f01228cacbe/design/one-pager-ignore-changes.md
+                items:
+                  description: |-
+                    A ManagementAction represents an action that the Crossplane controllers
+                    can take on an external resource.
+                  enum:
+                  - Observe
+                  - Create
+                  - Update
+                  - Delete
+                  - LateInitialize
+                  - '*'
+                  type: string
+                type: array
+              providerConfigRef:
+                default:
+                  kind: ClusterProviderConfig
+                  name: default
+                description: |-
+                  ProviderConfigReference specifies how the provider that will be used to
+                  create, observe, update, and delete this managed resource should be
+                  configured.
+                properties:
+                  kind:
+                    description: Kind of the referenced object.
+                    type: string
+                  name:
+                    description: Name of the referenced object.
+                    type: string
+                required:
+                - kind
+                - name
+                type: object
+              writeConnectionSecretToRef:
+                description: |-
+                  WriteConnectionSecretToReference specifies the namespace and name of a
+                  Secret to which any connection details for this managed resource should
+                  be written. Connection details frequently include the endpoint, username,
+                  and password required to connect to the managed resource.
+                properties:
+                  name:
+                    description: Name of the secret.
+                    type: string
+                required:
+                - name
+                type: object
+            required:
+            - forProvider
+            type: object
+            x-kubernetes-validations:
+            - message: spec.forProvider.name is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.name)
+                || (has(self.initProvider) && has(self.initProvider.name))'
+            - message: spec.forProvider.prompt is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.prompt)
+                || (has(self.initProvider) && has(self.initProvider.prompt))'
+            - message: spec.forProvider.trigger is a required parameter
+              rule: '!(''*'' in self.managementPolicies || ''Create'' in self.managementPolicies
+                || ''Update'' in self.managementPolicies) || has(self.forProvider.trigger)
+                || (has(self.initProvider) && has(self.initProvider.trigger))'
+          status:
+            description: WorkflowStatus defines the observed state of Workflow.
+            properties:
+              atProvider:
+                properties:
+                  action:
+                    description: (Attributes List) Actions the automation can perform.
+                      Each action block specifies one action type. (see below for
+                      nested schema)
+                    items:
+                      properties:
+                        approvePr:
+                          description: '(Attributes, Deprecated) Deprecated: allow
+                            the agent to approve the PR. Use pr_comment.allow_approve
+                            instead. (see below for nested schema)'
+                          type: object
+                        gitPr:
+                          description: (Attributes) Create a pull request. (see below
+                            for nested schema)
+                          type: object
+                        manageCheckRun:
+                          description: managed. (see below for nested schema)
+                          type: object
+                        mcp:
+                          description: (Attributes) Enable an MCP server for this
+                            automation. (see below for nested schema)
+                          properties:
+                            server:
+                              description: |-
+                                (String) MCP server name.
+                                MCP server name.
+                              type: string
+                            serverId:
+                              description: |-
+                                (Number) Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+                                Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+                              type: number
+                          type: object
+                        microsoftTeams:
+                          description: (Attributes) Trigger on Microsoft Teams channel
+                            messages. (see below for nested schema)
+                          properties:
+                            channelId:
+                              description: |-
+                                (String) Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+                                Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+                              type: string
+                            channelIds:
+                              description: |-
+                                (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                                Multiple Teams channel IDs (within team_id). Takes precedence over channel_id.
+                              items:
+                                type: string
+                              type: array
+                            generalized:
+                              description: |-
+                                (Boolean) If true, the agent can list and post to any team/channel dynamically.
+                                If true, the agent can list and post to any team/channel dynamically.
+                              type: boolean
+                            postAsThread:
+                              description: |-
+                                (Boolean) If true, post a parent message with the automation name and reply in the thread.
+                                If true, post a parent message with the automation name and reply in the thread.
+                              type: boolean
+                            respondInThread:
+                              description: |-
+                                (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                                If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                              type: boolean
+                            teamId:
+                              description: |-
+                                account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                                AAD group ID of the destination team. Required when generalized = false and channel_ids is empty.
+                              type: string
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID for the destination team. Required when generalized = false.
+                              type: string
+                          type: object
+                        prComment:
+                          description: (Attributes) Post a comment on the PR. (see
+                            below for nested schema)
+                          properties:
+                            allowApprove:
+                              description: |-
+                                (Boolean) If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+                                If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+                              type: boolean
+                            allowInlineComments:
+                              description: |-
+                                level comment is posted.
+                                If true, the agent can post a PR review with inline comments on specific diff lines; if false or unset, only a single top-level comment is posted.
+                              type: boolean
+                          type: object
+                        readMicrosoftTeams:
+                          description: only access to Microsoft Teams channels (ListMicrosoftTeamsChannels,
+                            ReadMicrosoftTeamsMessages tools). (see below for nested
+                            schema)
+                          type: object
+                        readSlack:
+                          description: only access to public Slack channels (ListSlackChannels,
+                            ReadSlackMessages tools). (see below for nested schema)
+                          type: object
+                        requestReviewers:
+                          description: (Attributes) Request reviewers on the PR. (see
+                            below for nested schema)
+                          type: object
+                        resolveReviewThreads:
+                          description: (Attributes) Let the agent mark its own prior
+                            PR review threads as addressed and resolve them on GitHub
+                            (ResolveReviewThreads tool). (see below for nested schema)
+                          type: object
+                        slack:
+                          description: (Attributes) Trigger on Slack messages. (see
+                            below for nested schema)
+                          properties:
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID to post to. Always equal to channels[0]; omit it and set channels instead. Leave both unset only when generalized = true.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs the agent may post to (e.g. C0123456789). With more than one entry the agent chooses among them per message. Must not be empty or contain duplicates when set; when only channel is set this is computed as [channel]. Leave both unset only when generalized = true.
+                              items:
+                                type: string
+                              type: array
+                            generalized:
+                              description: |-
+                                (Boolean) If true, the agent can list and post to any team/channel dynamically.
+                                If true, agent can list and send to any Slack channel or DM dynamically.
+                              type: boolean
+                            postAsThread:
+                              description: |-
+                                (Boolean) If true, post a parent message with the automation name and reply in the thread.
+                                If true, post a parent message with the automation name and reply in the thread.
+                              type: boolean
+                            respondInThread:
+                              description: |-
+                                (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+                                Deprecated: the server ignores this flag and always replies in the triggering Slack thread. Kept for compatibility with existing configurations.
+                              type: boolean
+                          type: object
+                      type: object
+                    type: array
+                  createdAt:
+                    description: |-
+                      (Number) Unix timestamp (seconds) when the automation was created.
+                      Unix timestamp (seconds) when the automation was created.
+                    type: number
+                  description:
+                    description: |-
+                      text description shown in the Cursor dashboard.
+                      Optional free-text description shown in the Cursor dashboard.
+                    type: string
+                  disabledDefaultTools:
+                    description: |-
+                      (List of String) Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.
+                      Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.
+                    items:
+                      type: string
+                    type: array
+                  effortLevel:
+                    description: |-
+                      (String) Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.
+                      Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.
+                    type: string
+                  enabled:
+                    description: |-
+                      (Boolean) Whether the automation is enabled.
+                      Whether the automation is enabled.
+                    type: boolean
+                  environmentPublicId:
+                    description: |-
+                      (String) Public ID of the Cloud Agent environment this automation should run in.
+                      Public ID of the Cloud Agent environment this automation should run in.
+                    type: string
+                  gitBranch:
+                    description: |-
+                      git triggers. Defaults to main.
+                      Git branch for non-git triggers. Defaults to main.
+                    type: string
+                  gitRepo:
+                    description: |-
+                      git triggers (cron, slack, linear). E.g. github.com/org/repo.
+                      Git repository for non-git triggers (cron, slack, linear). E.g. github.com/org/repo.
+                    type: string
+                  id:
+                    description: (String) Automation ID.
+                    type: string
+                  memoryEnabled:
+                    description: |-
+                      (Boolean) Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+                      Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+                    type: boolean
+                  model:
+                    description: |-
+                      4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.
+                      Legacy model slug (e.g. claude-4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.
+                    type: string
+                  modelSelection:
+                    description: smart" with parameters = [{ id = "optimize_for",
+                      value = "cost" }] (Auto Cost) or value = "balanced" (Auto Balance)
+                      or "intelligence". Takes priority over model at run time; leave
+                      model unset when using it. (see below for nested schema)
+                    properties:
+                      maxMode:
+                        description: |-
+                          (Boolean) Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+                          Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+                        type: boolean
+                      modelId:
+                        description: |-
+                          smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.
+                          Catalog model ID (e.g. "auto-smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.
+                        type: string
+                      parameters:
+                        description: (Attributes List) Parameter values selecting
+                          a model variant, e.g. { id = "optimize_for", value = "cost"
+                          }. Parameter IDs must be unique. When omitted the server
+                          picks the model's default variant and reports its parameters
+                          here. (see below for nested schema)
+                        items:
+                          properties:
+                            id:
+                              description: |-
+                                (String) Automation ID.
+                                Parameter ID (e.g. optimize_for).
+                              type: string
+                            value:
+                              description: |-
+                                (String) Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+                                Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+                              type: string
+                          type: object
+                        type: array
+                    type: object
+                  name:
+                    description: |-
+                      (String) Display name for the automation.
+                      Display name for the automation.
+                    type: string
+                  privateWorker:
+                    description: (Attributes) Route this automation to private workers.
+                      An empty object targets any private worker; labels narrow the
+                      eligible workers. (see below for nested schema)
+                    properties:
+                      labels:
+                        additionalProperties:
+                          type: string
+                        description: |-
+                          worker selector labels. Label keys and values are matched exactly.
+                          Private-worker selector labels. Label keys and values are matched exactly.
+                        type: object
+                        x-kubernetes-map-type: granular
+                    type: object
+                  prompt:
+                    description: |-
+                      (String) The prompt text that defines what the agent should do.
+                      The prompt text that defines what the agent should do.
+                    type: string
+                  scope:
+                    description: |-
+                      (String) Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.
+                      Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.
+                    type: string
+                  skipInstall:
+                    description: |-
+                      (Boolean) Skip user install commands and cloud testing.
+                      Skip user install commands and cloud testing.
+                    type: boolean
+                  teamId:
+                    description: |-
+                      account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                      Numeric Cursor team ID to create and read the automation under. When unset, the team associated with the token is used. Requires a user token that is a member (or org admin) of the team; service-account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                    type: number
+                  trigger:
+                    description: (Attributes List) One or more triggers that start
+                      the automation. (see below for nested schema)
+                    items:
+                      properties:
+                        cron:
+                          description: (Attributes) Trigger on a cron schedule. (see
+                            below for nested schema)
+                          properties:
+                            schedule:
+                              description: |-
+                                (String) Cron expression (e.g. 0 9 * * *).
+                                Cron expression (e.g. 0 9 * * *).
+                              type: string
+                          type: object
+                        gitCiCompleted:
+                          description: (Attributes) Trigger when all CI checks complete
+                            on a PR (PR mode) or a specific branch (branch mode).
+                            (see below for nested schema)
+                          properties:
+                            branch:
+                              description: |-
+                                (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                                If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                              type: string
+                            condition:
+                              description: |-
+                                (String) Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.
+                                Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.
+                              type: string
+                            ignoreBaseFailures:
+                              description: |-
+                                (Boolean) If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+                                If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+                              type: boolean
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (e.g. org/repo). At least one is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitLabel:
+                          description: (Attributes) Trigger when a label is added
+                            to or removed from a GitHub pull request or issue. (see
+                            below for nested schema)
+                          properties:
+                            issues:
+                              description: |-
+                                (Boolean) Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+                                Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+                              type: boolean
+                            labelName:
+                              description: |-
+                                insensitive label name filter. Omit to match any label.
+                                Case-insensitive label name filter. Omit to match any label.
+                              type: string
+                            onAdded:
+                              description: |-
+                                (Boolean) Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+                                Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+                              type: boolean
+                            onRemoved:
+                              description: |-
+                                (Boolean) Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+                                Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+                              type: boolean
+                            pullRequests:
+                              description: |-
+                                (Boolean) Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+                                Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+                              type: boolean
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (owner/name or URL). At least one is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitPullRequest:
+                          description: (Attributes) Trigger on GitHub pull request
+                            events. (see below for nested schema)
+                          properties:
+                            commentContains:
+                              description: |-
+                                insensitive). Only used when pr_action is "commented".
+                                Only trigger if the comment body contains this text (case-insensitive). Only used when pr_action is "commented".
+                              type: string
+                            commentContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, comment_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            ignoreDraftPrs:
+                              description: |-
+                                (Boolean) Do not trigger on draft PRs.
+                                Do not trigger on draft PRs.
+                              type: boolean
+                            orgs:
+                              description: |-
+                                org).
+                                GitHub orgs to watch (e.g. example-org).
+                              items:
+                                type: string
+                              type: array
+                            prAction:
+                              description: |-
+                                (String) PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.
+                                PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.
+                              type: string
+                            repos:
+                              description: |-
+                                (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+                                GitHub repos to watch (e.g. org/repo).
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        gitPush:
+                          description: (Attributes) Trigger on git push events. (see
+                            below for nested schema)
+                          properties:
+                            branch:
+                              description: |-
+                                (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+                                Branch to watch.
+                              type: string
+                            repo:
+                              description: |-
+                                (String) Repository to watch.
+                                Repository to watch.
+                              type: string
+                          type: object
+                        linear:
+                          description: (Attributes) Trigger on Linear events. (see
+                            below for nested schema)
+                          properties:
+                            endOfCycle:
+                              description: (Attributes) Trigger at the end of a Linear
+                                cycle. (see below for nested schema)
+                              properties:
+                                cycleIds:
+                                  description: |-
+                                    (List of String) Optional Linear cycle IDs to match.
+                                    Optional Linear cycle IDs to match.
+                                  items:
+                                    type: string
+                                  type: array
+                              type: object
+                            issueCreated:
+                              description: (Attributes) Trigger when a Linear issue
+                                is created. (see below for nested schema)
+                              type: object
+                            projectIds:
+                              description: |-
+                                (List of String) Optional Linear project IDs to scope issue events.
+                                Optional Linear project IDs to scope issue events.
+                              items:
+                                type: string
+                              type: array
+                            statusChanged:
+                              description: (Attributes) Trigger when a Linear issue
+                                status changes. (see below for nested schema)
+                              properties:
+                                statusIds:
+                                  description: |-
+                                    (List of String) Optional Linear status IDs to match.
+                                    Optional Linear status IDs to match.
+                                  items:
+                                    type: string
+                                  type: array
+                              type: object
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                Optional Linear team IDs to scope cycle events.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        microsoftTeams:
+                          description: (Attributes) Trigger on Microsoft Teams channel
+                            messages. (see below for nested schema)
+                          properties:
+                            blockUnauthenticatedTeamsUsers:
+                              description: |-
+                                (Boolean) If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channelIds:
+                              description: |-
+                                (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                                Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+                              items:
+                                type: string
+                              type: array
+                            messageContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if message contains this text (case-insensitive).
+                              type: string
+                            messageContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, message_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            teamId:
+                              description: |-
+                                account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+                                AAD group ID for a single configured team. One of team_id or team_ids is required.
+                              type: string
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                AAD group IDs for multiple teams. Takes precedence over team_id when populated.
+                              items:
+                                type: string
+                              type: array
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID hosting the team.
+                              type: string
+                          type: object
+                        microsoftTeamsChannelCreated:
+                          description: (Attributes) Trigger when a new Microsoft Teams
+                            channel is created in a configured team. (see below for
+                            nested schema)
+                          properties:
+                            channelNameContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if the new channel name contains this text (case-insensitive).
+                              type: string
+                            teamIds:
+                              description: |-
+                                (List of String) Optional Linear team IDs to scope cycle events.
+                                AAD group IDs of the teams to watch. At least one is required.
+                              items:
+                                type: string
+                              type: array
+                            tenantId:
+                              description: |-
+                                (String) AAD tenant GUID hosting the team.
+                                AAD tenant GUID hosting the team.
+                              type: string
+                          type: object
+                        pagerduty:
+                          description: (Attributes) Trigger on PagerDuty incident
+                            events. Exactly one of incident_triggered, incident_acknowledged,
+                            incident_resolved, incident_escalated, or incident_any
+                            must be set. (see below for nested schema)
+                          properties:
+                            incidentAcknowledged:
+                              description: (Attributes) Trigger when an incident is
+                                acknowledged. (see below for nested schema)
+                              type: object
+                            incidentAny:
+                              description: (Attributes) Trigger on any incident event
+                                (triggered, acknowledged, resolved, escalated). (see
+                                below for nested schema)
+                              type: object
+                            incidentEscalated:
+                              description: (Attributes) Trigger when an incident is
+                                escalated. (see below for nested schema)
+                              type: object
+                            incidentResolved:
+                              description: (Attributes) Trigger when an incident is
+                                resolved. (see below for nested schema)
+                              type: object
+                            incidentTriggered:
+                              description: (Attributes) Trigger when an incident is
+                                triggered. (see below for nested schema)
+                              type: object
+                            serviceIds:
+                              description: |-
+                                (List of String) Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+                                Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        sentry:
+                          description: (Attributes) Trigger on Sentry issue webhooks.
+                            Exactly one of issue_created, issue_resolved, issue_assigned,
+                            issue_archived, issue_unresolved, or issue_any must be
+                            set. The Cursor Sentry integration must be connected for
+                            the owner before the automation can be saved. (see below
+                            for nested schema)
+                          properties:
+                            issueAny:
+                              description: (Attributes) Trigger on any Sentry issue
+                                event. (see below for nested schema)
+                              type: object
+                            issueArchived:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is archived. (see below for nested schema)
+                              type: object
+                            issueAssigned:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is assigned. (see below for nested schema)
+                              type: object
+                            issueCreated:
+                              description: (Attributes) Trigger when a Linear issue
+                                is created. (see below for nested schema)
+                              type: object
+                            issueResolved:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is resolved. (see below for nested schema)
+                              type: object
+                            issueUnresolved:
+                              description: (Attributes) Trigger when a Sentry issue
+                                is marked unresolved. (see below for nested schema)
+                              type: object
+                            projectIds:
+                              description: |-
+                                (List of String) Optional Linear project IDs to scope issue events.
+                                Optional Sentry numeric project IDs (as strings) to scope the trigger to. Empty matches all projects in the organization.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        slack:
+                          description: (Attributes) Trigger on Slack messages. (see
+                            below for nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            completionReactionCustomEmoji:
+                              description: |-
+                                (String) Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+                                Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+                              type: string
+                            completionReactionMode:
+                              description: |-
+                                (String) Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.
+                                Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.
+                              type: string
+                            messageContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if message contains this text (case-insensitive).
+                              type: string
+                            messageContainsIsRegex:
+                              description: |-
+                                insensitive).
+                                If true, message_contains is treated as a regex pattern (case-insensitive).
+                              type: boolean
+                            topLevelOnly:
+                              description: |-
+                                level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+                                If true, only top-level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+                              type: boolean
+                          type: object
+                        slackAnyReactionAdded:
+                          description: (Attributes) Trigger when any emoji reaction
+                            is added to a message in a Slack channel. (see below for
+                            nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            onlyOwnerReactions:
+                              description: |-
+                                (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                                If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                              type: boolean
+                          type: object
+                        slackChannelCreated:
+                          description: (Attributes) Trigger when a public Slack channel
+                            is created. (see below for nested schema)
+                          properties:
+                            channelNameContains:
+                              description: |-
+                                insensitive).
+                                Only trigger if the new channel name contains this text (case-insensitive).
+                              type: string
+                          type: object
+                        slackMention:
+                          description: (Attributes) Trigger when the Cursor Slack
+                            app is mentioned in a Slack channel. (see below for nested
+                            schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                          type: object
+                        slackReactionAdded:
+                          description: (Attributes) Trigger when a specific emoji
+                            reaction is added to a message in a Slack channel. (see
+                            below for nested schema)
+                          properties:
+                            blockUnauthenticatedSlackUsers:
+                              description: |-
+                                (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                                If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+                              type: boolean
+                            channel:
+                              description: |-
+                                (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                                Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+                              type: string
+                            channels:
+                              description: |-
+                                (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                                Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+                              items:
+                                type: string
+                              type: array
+                            emojiName:
+                              description: |-
+                                (String) Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+                                Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+                              type: string
+                            onlyOwnerReactions:
+                              description: |-
+                                (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                                If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+                              type: boolean
+                          type: object
+                        userAllowlist:
+                          description: |-
+                            (List of String) Git usernames allowed to trigger this automation. Empty means all users.
+                            Git usernames allowed to trigger this automation. Empty means all users.
+                          items:
+                            type: string
+                          type: array
+                        webhook:
+                          description: (Attributes) Trigger on generic webhook POST
+                            requests. (see below for nested schema)
+                          type: object
+                      type: object
+                    type: array
+                  updatedAt:
+                    description: |-
+                      (Number) Unix timestamp (seconds) when the automation was last updated.
+                      Unix timestamp (seconds) when the automation was last updated.
+                    type: number
+                type: object
+              conditions:
+                description: Conditions of the resource.
+                items:
+                  description: A Condition that may apply to a resource.
+                  properties:
+                    lastTransitionTime:
+                      description: |-
+                        LastTransitionTime is the last time this condition transitioned from one
+                        status to another.
+                      format: date-time
+                      type: string
+                    message:
+                      description: |-
+                        A Message containing details about this condition's last transition from
+                        one status to another, if any.
+                      type: string
+                    observedGeneration:
+                      description: |-
+                        ObservedGeneration represents the .metadata.generation that the condition was set based upon.
+                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
+                        with respect to the current state of the instance.
+                      format: int64
+                      type: integer
+                    reason:
+                      description: A Reason for this condition's last transition from
+                        one status to another.
+                      type: string
+                    status:
+                      description: Status of this condition; is it currently True,
+                        False, or Unknown?
+                      type: string
+                    type:
+                      description: |-
+                        Type of this condition. At most one of each condition type may apply to
+                        a resource at any point in time.
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              lastHandledReconcileAt:
+                description: |-
+                  LastHandledReconcileAt holds the value of the most recent
+                  reconcile-requested-at annotation token that the controller has
+                  processed. Users can compare this to the annotation to determine
+                  whether a reconcile request has been handled.
+                type: string
+              observedGeneration:
+                description: |-
+                  ObservedGeneration is the latest metadata.generation
+                  which resulted in either a ready state, or stalled due to error
+                  it can not recover from without human intervention.
+                format: int64
+                type: integer
+            type: object
+        required:
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}

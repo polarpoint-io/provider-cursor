@@ -1,0 +1,19 @@
+apiVersion: origin.cursor.m.crossplane.io/v1alpha1
+kind: InboundIPAllowlistEntrySet
+metadata:
+  name: rocket
+  namespace: crossplane-system
+spec:
+  forProvider:
+    # Owns every entry on the namespace. Do not combine it with
+    # InboundIPAllowlistEntry on the same namespace.
+    namespace: rocket
+    entry:
+      - cidr: 198.51.100.7
+        description: CI runner
+      - cidr: 198.51.100.0/28
+        description: Build farm
+        enabled: false
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default

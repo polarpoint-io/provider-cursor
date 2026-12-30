@@ -1,0 +1,60 @@
+apiVersion: platform.cursor.m.crossplane.io/v1alpha1
+kind: Workflow
+metadata:
+  name: pr-review
+  namespace: crossplane-system
+spec:
+  forProvider:
+    name: PR review
+    description: Reviews pull requests and posts inline comments.
+    scope: team
+    enabled: true
+    prompt: |
+      Review the pull request. Focus on correctness and missing tests.
+      Ignore formatting, and leave ${VARIABLES} in shell snippets alone.
+    modelSelection:
+      modelId: auto-smart
+      parameters:
+        - id: optimize_for
+          value: balanced
+    trigger:
+      - gitPullRequest:
+          repos:
+            - example-org/example-repo
+          prAction: opened
+          ignoreDraftPrs: true
+    action:
+      - prComment:
+          allowInlineComments: true
+          allowApprove: false
+      - manageCheckRun: {}
+      - resolveReviewThreads: {}
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default
+---
+apiVersion: platform.cursor.m.crossplane.io/v1alpha1
+kind: Workflow
+metadata:
+  name: nightly-triage
+  namespace: crossplane-system
+spec:
+  forProvider:
+    name: Nightly triage
+    scope: team
+    enabled: false
+    prompt: Triage yesterday's failures and open a pull request for the simplest one.
+    model: gpt-5.5
+    gitRepo: github.com/example-org/example-repo
+    gitBranch: main
+    trigger:
+      - cron:
+          schedule: 0 3 * * *
+    action:
+      - gitPr: {}
+      - slack:
+          channels:
+            - C0123456789
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: default

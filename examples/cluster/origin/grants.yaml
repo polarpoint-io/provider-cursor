@@ -1,0 +1,40 @@
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: RepoGrant
+metadata:
+  name: release-bot
+spec:
+  forProvider:
+    owner: acme
+    repo: rocket
+    permission: write
+    user:
+      id: user_01k2ja2000e0080000000000u1
+  providerConfigRef:
+    name: default
+---
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: RepoGrant
+metadata:
+  name: alice
+spec:
+  forProvider:
+    # Resolved through the Team Admin API; needs team_api_key in the credentials.
+    owner: acme
+    repo: rocket
+    permission: read
+    userEmail: alice@acme.com
+  providerConfigRef:
+    name: default
+---
+apiVersion: origin.cursor.crossplane.io/v1alpha1
+kind: OwnerGrant
+metadata:
+  name: team-contributors
+spec:
+  forProvider:
+    owner: acme
+    permission: contributor
+    teamGroup:
+      kind: members
+  providerConfigRef:
+    name: default

@@ -1,0 +1,762 @@
+name: cursor/cursor
+resources:
+    cursor_origin_inbound_ip_allowlist:
+        subCategory: ""
+        description: Manages whether an Origin namespace enforces its inbound IP allowlist. While enforced and at least one entry is enabled, git over SSH and HTTPS, the API, and file downloads on the namespace's repositories accept requests only from listed addresses. Origin does not reject every change that excludes the caller's own address, so add a cursor_origin_inbound_ip_allowlist_entry, or an entry in cursor_origin_inbound_ip_allowlist_entries, that admits the address Terraform calls from and reference it with depends_on; that also orders destroy so enforcement stops before the entries are removed. Allowlists are available on team namespaces that have the feature enabled. One resource per namespace. Destroying it stops enforcement; deletion_protection defaults to true, so Terraform will not destroy or replace it until that is set to false and applied.
+        name: cursor_origin_inbound_ip_allowlist
+        title: cursor_origin_inbound_ip_allowlist Resource - cursor
+        examples:
+            - name: acme
+              manifest: |-
+                {
+                  "deletion_protection": true,
+                  "depends_on": [
+                    "${cursor_origin_inbound_ip_allowlist_entry.office}"
+                  ],
+                  "enabled": true,
+                  "namespace": "acme",
+                  "trust_app_declared_ips": true
+                }
+        argumentDocs:
+            deletion_protection: (Boolean) When true, Terraform will not destroy this resource, which would stop enforcing the allowlist. That includes terraform destroy and replacements caused by changing namespace. Set to false and apply before destroying or moving it. Null is treated as protected.
+            enabled: (Boolean) True to enforce the namespace's inbound IP allowlist, false to stop enforcing it.
+            id: (String) The namespace slug.
+            namespace: (String) Slug of the team namespace. Changing this replaces the resource, which stops enforcement on the old namespace. Blocked while deletion_protection is true.
+            trust_app_declared_ips: (Boolean) True to also admit the egress IP addresses that apps installed on the namespace declare while the allowlist is enforced, false to stop. This is the dashboard's "Trust IP addresses declared by installed apps" setting. Omit to leave the setting unmanaged. Origin rejects setting it while trusting app-declared IP addresses is unavailable. Destroying this resource leaves the setting as it is.
+        importStatements:
+            - terraform import cursor_origin_inbound_ip_allowlist.acme acme
+    cursor_origin_inbound_ip_allowlist_entries:
+        subCategory: ""
+        description: Manages the complete set of entries on an Origin namespace's inbound IP allowlist with one ReplaceInboundIpAllowlistEntries call per create, update, or destroy, however many entries change. Entries not listed here are removed. Do not use this resource together with cursor_origin_inbound_ip_allowlist_entry for the same namespace; the two will overwrite each other's changes. Whether the list is enforced stays with cursor_origin_inbound_ip_allowlist. A namespace lists at most 1000 entries and cannot list the same cidr spelling twice. Origin rejects a set that would exclude the caller's own address from an enforced list, so keep an entry that admits the address Terraform calls from. Updates send the etag from the last read, so Origin rejects the replace if the entries changed since then. deletion_protection defaults to true, so Terraform will not remove every entry or move them to another namespace until that is set to false and applied.
+        name: cursor_origin_inbound_ip_allowlist_entries
+        title: cursor_origin_inbound_ip_allowlist_entries Resource - cursor
+        examples:
+            - name: acme
+              manifest: |-
+                {
+                  "entry": [
+                    {
+                      "cidr": "203.0.113.0/24",
+                      "description": "Office"
+                    },
+                    {
+                      "cidr": "2001:db8::/32",
+                      "description": "VPN egress",
+                      "enabled": false
+                    }
+                  ],
+                  "namespace": "acme"
+                }
+              dependencies:
+                cursor_origin_inbound_ip_allowlist.acme: |-
+                    {
+                      "depends_on": [
+                        "${cursor_origin_inbound_ip_allowlist_entries.acme}"
+                      ],
+                      "enabled": true,
+                      "namespace": "acme"
+                    }
+            - name: rocket
+              manifest: |-
+                {
+                  "dynamic": {
+                    "entry": [
+                      {
+                        "content": [
+                          {
+                            "cidr": "${entry.key}",
+                            "description": "${entry.value}"
+                          }
+                        ],
+                        "for_each": "${local.egress}"
+                      }
+                    ]
+                  },
+                  "namespace": "rocket"
+                }
+              references:
+                dynamic.content.cidr: entry.key
+                dynamic.content.description: entry.value
+                dynamic.for_each: local.egress
+              dependencies:
+                cursor_origin_inbound_ip_allowlist.acme: |-
+                    {
+                      "depends_on": [
+                        "${cursor_origin_inbound_ip_allowlist_entries.acme}"
+                      ],
+                      "enabled": true,
+                      "namespace": "acme"
+                    }
+            - name: acme
+              manifest: |-
+                {
+                  "entry": [
+                    {
+                      "cidr": "203.0.113.0/24",
+                      "description": "Office"
+                    },
+                    {
+                      "cidr": "198.51.100.7",
+                      "description": "CI runner"
+                    }
+                  ],
+                  "namespace": "acme"
+                }
+        argumentDocs:
+            cidr: (String) IPv4 or IPv6 address or CIDR range, for example 203.0.113.0/24, 203.0.113.7, or 2001:db8::/32. Stored as spelled, so 10.0.0.1/8 and 10.0.0.0/8 are different entries; each spelling may appear once. A range covering an entire address space (/0) is rejected.
+            deletion_protection: (Boolean) When true, Terraform will not destroy this resource, which would remove every entry on the namespace's allowlist. That includes terraform destroy and replacements caused by changing namespace. Set to false and apply before destroying or moving it. Null is treated as protected.
+            description: (String) Label for the entry, at most 255 characters. Defaults to an empty string.
+            enabled: (Boolean) Whether the entry admits its addresses. A disabled entry stays listed but admits nothing. Defaults to true.
+            entry: (Block Set) One entry on the allowlist. Omit every entry block to remove all entries. At most 1000. (see below for nested schema)
+            etag: (String) Origin's etag for the namespace's entry set as of the last read or write. Sent with updates so a set changed outside Terraform is not overwritten.
+            id: (String) The namespace slug.
+            namespace: (String) Slug of the team namespace whose allowlist entries this resource owns. Changing this removes every entry from the old namespace and writes the set to the new one. Blocked while deletion_protection is true.
+        importStatements:
+            - |-
+              terraform state rm 'cursor_origin_inbound_ip_allowlist_entry.office' 'cursor_origin_inbound_ip_allowlist_entry.egress'
+              terraform import cursor_origin_inbound_ip_allowlist_entries.acme acme
+            - terraform import cursor_origin_inbound_ip_allowlist_entries.acme acme
+    cursor_origin_inbound_ip_allowlist_entry:
+        subCategory: ""
+        description: Manages one entry on an Origin namespace's inbound IP allowlist. While cursor_origin_inbound_ip_allowlist enforces the list and at least one entry is enabled, only the addresses of enabled entries can reach the namespace's repositories. Changing cidr, description, or enabled updates the entry in place and keeps its ID. A namespace lists at most 1000 entries and cannot list the same cidr spelling twice. Do not use this resource for a namespace whose entries are managed by cursor_origin_inbound_ip_allowlist_entries, which removes any entry it does not list. While the list is enforced, Origin can reject a change or removal that would exclude the caller's own address, but it does not check every caller, so keep an entry that admits the address Terraform calls from. deletion_protection defaults to true, so Terraform will not remove or replace the entry until that is set to false and applied.
+        name: cursor_origin_inbound_ip_allowlist_entry
+        title: cursor_origin_inbound_ip_allowlist_entry Resource - cursor
+        examples:
+            - name: office
+              manifest: |-
+                {
+                  "cidr": "203.0.113.0/24",
+                  "deletion_protection": true,
+                  "description": "Office",
+                  "namespace": "acme"
+                }
+            - name: vpn
+              manifest: |-
+                {
+                  "cidr": "2001:db8::/32",
+                  "description": "VPN egress",
+                  "enabled": false,
+                  "namespace": "acme"
+                }
+        argumentDocs:
+            cidr: (String) IPv4 or IPv6 address or CIDR range, for example 203.0.113.0/24, 203.0.113.7, or 2001:db8::/32. Stored as spelled; a range covering an entire address space (/0) is rejected. Changing it updates the entry in place and keeps its ID.
+            created_at: (String) RFC 3339 time the entry was added.
+            deletion_protection: (Boolean) When true, Terraform will not remove this entry. That includes terraform destroy and replacements caused by changing namespace. Set to false and apply before destroying or moving the entry. Null is treated as protected.
+            description: (String) Label for the entry, at most 255 characters. An empty string clears it.
+            enabled: (Boolean) Whether the entry admits its addresses. A disabled entry stays listed but admits nothing. Defaults to true.
+            id: (String) Origin-assigned entry ID (nsip_...). Stays the same when cidr changes.
+            namespace: (String) Slug of the team namespace whose allowlist holds the entry. Changing this replaces the entry. Blocked while deletion_protection is true.
+        importStatements:
+            - |-
+              terraform import cursor_origin_inbound_ip_allowlist_entry.office acme:nsip_01k2ja2000e0080000000000c4
+              terraform import cursor_origin_inbound_ip_allowlist_entry.office acme:203.0.113.0/24
+    cursor_origin_owner_grant:
+        subCategory: ""
+        description: 'Manages one direct grant on an Origin owner namespace: a permission preset for a user, a Cursor org group, or a team floor across every repository in the namespace. Name the principal by user_email or group_name (resolved through the Team and Organization Admin APIs) or by ID. The grant is identified by the resolved principal and the owner rather than a server ID. Create and update both upsert, so creating a grant for a principal that already has one adopts and replaces it. Destroying a team_group admins grant can fail with a precondition error when it is the namespace''s last admin grant.'
+        name: cursor_origin_owner_grant
+        title: cursor_origin_owner_grant Resource - cursor
+        examples:
+            - name: security
+              manifest: |-
+                {
+                  "group_name": "Security",
+                  "owner": "acme",
+                  "permission": "admin"
+                }
+            - name: bob
+              manifest: |-
+                {
+                  "owner": "acme",
+                  "permission": "read",
+                  "user_email": "bob@acme.com"
+                }
+            - name: platform
+              manifest: |-
+                {
+                  "group": {
+                    "id": "grp_01k2ja2000e0080000000000g7"
+                  },
+                  "owner": "acme",
+                  "permission": "write"
+                }
+            - name: team_contributors
+              manifest: |-
+                {
+                  "owner": "acme",
+                  "permission": "contributor",
+                  "team_group": {
+                    "kind": "members"
+                  }
+                }
+        argumentDocs:
+            group: (Attributes) Grant to a Cursor org group by public ID. Computed from group_name when that is set. Set exactly one of user_email, group_name, user, group, or team_group. Changing the ID, including a changed resolution of group_name, replaces the grant. (see below for nested schema)
+            group_name: (String) Name of a Cursor org group. Resolved to the group's publicId (grp_...) through the Organization Admin API at plan and apply, which needs the provider organization_api_key; the match is exact and must be unique. Set exactly one of user_email, group_name, user, group, or team_group. Changing it replaces the grant.
+            id: (String) Composite ID owner:kind:principal built from the stored principal ID, for example acme:group:grp_01... or acme:team_group:admins.
+            kind: '(String) members or admins: every member, or every admin, of the team that owns the resource. Rejected on user-owned resources.'
+            owner: '(String) Owner slug: the team or user namespace the grant applies to. Changing this replaces the grant.'
+            permission: '(String) Permission preset: read, contributor, write, or admin, sent to the API as PERMISSION_READ and so on. Refresh reports custom for a grant whose policy is not a public preset; custom cannot be written, so applying replaces that policy with the configured preset.'
+            team_group: '(Attributes) Grant to a team floor: every member or every admin of the owning team. Set exactly one of user_email, group_name, user, group, or team_group. Changing it replaces the grant. (see below for nested schema)'
+            user: (Attributes) Grant to one user by ID. Computed from user_email when that is set. Set exactly one of user_email, group_name, user, group, or team_group. Changing the ID, including a changed resolution of user_email, replaces the grant. (see below for nested schema)
+            user_email: (String) Email of a team member. Resolved to the member's user ID through the Team Admin API at plan and apply, which needs the provider team_api_key; the match is case-insensitive, ignores members removed from the team, and must be unique. Set exactly one of user_email, group_name, user, group, or team_group. Changing it replaces the grant.
+        importStatements:
+            - |-
+              terraform import cursor_origin_owner_grant.security acme:group_name:Security
+              terraform import cursor_origin_owner_grant.bob acme:user_email:bob@acme.com
+              terraform import cursor_origin_owner_grant.platform acme:group:grp_01k2ja2000e0080000000000g7
+              terraform import cursor_origin_owner_grant.team_contributors acme:team_group:members
+    cursor_origin_repo_grant:
+        subCategory: ""
+        description: 'Manages one direct grant on an Origin repository: a permission preset for a user, a Cursor org group, or a team floor. Name the principal by user_email or group_name (resolved through the Team and Organization Admin APIs) or by ID. The grant is identified by the resolved principal and the repository rather than a server ID. Create and update both upsert, so creating a grant for a principal that already has one adopts and replaces it. Access inherited from namespace grants is not managed here.'
+        name: cursor_origin_repo_grant
+        title: cursor_origin_repo_grant Resource - cursor
+        examples:
+            - name: alice
+              manifest: |-
+                {
+                  "owner": "acme",
+                  "permission": "write",
+                  "repo": "rocket",
+                  "user_email": "alice@acme.com"
+                }
+            - name: eng
+              manifest: |-
+                {
+                  "group_name": "Engineering",
+                  "owner": "acme",
+                  "permission": "read",
+                  "repo": "rocket"
+                }
+            - name: release_bot
+              manifest: |-
+                {
+                  "owner": "acme",
+                  "permission": "write",
+                  "repo": "rocket",
+                  "user": {
+                    "id": "user_01k2ja2000e0080000000000u1"
+                  }
+                }
+            - name: platform_admins
+              manifest: |-
+                {
+                  "group": {
+                    "id": "grp_01k2ja2000e0080000000000g7"
+                  },
+                  "owner": "acme",
+                  "permission": "admin",
+                  "repo": "rocket"
+                }
+            - name: team_readers
+              manifest: |-
+                {
+                  "owner": "acme",
+                  "permission": "read",
+                  "repo": "rocket",
+                  "team_group": {
+                    "kind": "members"
+                  }
+                }
+        argumentDocs:
+            group: (Attributes) Grant to a Cursor org group by public ID. Computed from group_name when that is set. Set exactly one of user_email, group_name, user, group, or team_group. Changing the ID, including a changed resolution of group_name, replaces the grant. (see below for nested schema)
+            group_name: (String) Name of a Cursor org group. Resolved to the group's publicId (grp_...) through the Organization Admin API at plan and apply, which needs the provider organization_api_key; the match is exact and must be unique. Set exactly one of user_email, group_name, user, group, or team_group. Changing it replaces the grant.
+            id: (String) Composite ID owner/repo:kind:principal built from the stored principal ID, for example acme/rocket:user:user_01... or acme/rocket:team_group:members.
+            kind: '(String) members or admins: every member, or every admin, of the team that owns the resource. Rejected on user-owned resources.'
+            owner: (String) Owner slug of the repository. Changing this replaces the grant.
+            permission: '(String) Permission preset: read, write, or admin. Refresh reports custom for a grant whose policy is not a public preset; custom cannot be written, so applying replaces that policy with the configured preset.'
+            repo: (String) Repository name within the owner. Changing this replaces the grant.
+            team_group: '(Attributes) Grant to a team floor: every member or every admin of the owning team. Set exactly one of user_email, group_name, user, group, or team_group. Changing it replaces the grant. (see below for nested schema)'
+            user: (Attributes) Grant to one user by ID. Computed from user_email when that is set. Set exactly one of user_email, group_name, user, group, or team_group. Changing the ID, including a changed resolution of user_email, replaces the grant. (see below for nested schema)
+            user_email: (String) Email of a team member. Resolved to the member's user ID through the Team Admin API at plan and apply, which needs the provider team_api_key; the match is case-insensitive, ignores members removed from the team, and must be unique. Set exactly one of user_email, group_name, user, group, or team_group. Changing it replaces the grant.
+        importStatements:
+            - |-
+              terraform import cursor_origin_repo_grant.alice acme/rocket:user_email:alice@acme.com
+              terraform import cursor_origin_repo_grant.eng acme/rocket:group_name:Engineering
+              terraform import cursor_origin_repo_grant.release_bot acme/rocket:user:user_01k2ja2000e0080000000000u1
+              terraform import cursor_origin_repo_grant.team_readers acme/rocket:team_group:members
+    cursor_origin_repo_ruleset:
+        subCategory: ""
+        description: Manages an Origin repository ruleset. Update replaces rules and bypass actors. deletion_protection defaults to true, so Terraform will not delete or replace the ruleset until that is set to false and applied. A ruleset that would match no refs, contain no rules, or use enforcement disabled is rejected unless allow_unenforced is true.
+        name: cursor_origin_repo_ruleset
+        title: cursor_origin_repo_ruleset Resource - cursor
+        examples:
+            - name: main
+              manifest: |-
+                {
+                  "bypass_actor": [
+                    {
+                      "bypass_mode": "always",
+                      "user": [
+                        {
+                          "id": "act_01k2ja2000e0080000000000u1"
+                        }
+                      ]
+                    }
+                  ],
+                  "deletion_protection": true,
+                  "description": "Require an approving review and green CI before merging to main.",
+                  "enforcement": "active",
+                  "included_ref_names": [
+                    "refs/heads/main"
+                  ],
+                  "kind": "merge_branch",
+                  "name": "require-review",
+                  "owner": "acme",
+                  "repo": "rocket",
+                  "rule": [
+                    {
+                      "pull_request": [
+                        {
+                          "dismiss_stale_reviews_on_push": true,
+                          "required_approving_review_count": 1,
+                          "required_review_thread_resolution": true
+                        }
+                      ]
+                    },
+                    {
+                      "require_status_checks": [
+                        {
+                          "required_check": [
+                            {
+                              "actor_id": "app_01k2ja2000e0080000000000c1",
+                              "actor_kind": "app",
+                              "group_key": "ci",
+                              "name": "Test",
+                              "run_key": "test"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "require_branch_up_to_date": [
+                        {}
+                      ]
+                    }
+                  ]
+                }
+            - name: protect_main
+              manifest: |-
+                {
+                  "enforcement": "active",
+                  "included_ref_names": [
+                    "refs/heads/main"
+                  ],
+                  "kind": "push_branch",
+                  "name": "protect-main",
+                  "owner": "acme",
+                  "repo": "rocket",
+                  "rule": [
+                    {
+                      "deletion": [
+                        {}
+                      ]
+                    },
+                    {
+                      "non_fast_forward": [
+                        {}
+                      ]
+                    },
+                    {
+                      "block_direct_updates": [
+                        {}
+                      ]
+                    }
+                  ]
+                }
+            - name: release_tags
+              manifest: |-
+                {
+                  "enforcement": "active",
+                  "included_ref_names": [
+                    "refs/tags/*"
+                  ],
+                  "kind": "push_tag",
+                  "name": "release-tags",
+                  "owner": "acme",
+                  "repo": "rocket",
+                  "rule": [
+                    {
+                      "ref_name_pattern": [
+                        {
+                          "pattern": "refs/tags/v*"
+                        }
+                      ]
+                    },
+                    {
+                      "block_merges": [
+                        {}
+                      ]
+                    }
+                  ]
+                }
+        argumentDocs:
+            actor_id: (String) ID of the actor that reports the check, for example an Origin app ID (app_...).
+            actor_kind: (String) Kind of actor that reports the check, for example app.
+            allow_broad_bypass: (Boolean) Must be true to bypass this ruleset for origin_role repository_write, which applies to every principal with write access. Specific user, team, app, and admin-role bypasses do not require this.
+            allow_unenforced: '(Boolean) Must be true to store a ruleset that does not enforce anything: enforcement disabled, no rules, no included ref names, or excluded_ref_names that remove every included ref (including ~ALL).'
+            app: (Block, Optional) Bypass an Origin app principal. (see below for nested schema)
+            block_direct_updates: '(Block, Optional) Push rule: require updates to matching refs to go through a pull request. Takes no arguments; write block_direct_updates {}, which stores the rule with Origin''s default of blocking direct updates. Rulesets of kind push_branch, push_tag, or push_repository only. (see below for nested schema)'
+            block_merges: '(Block, Optional) Push rule: block pull request merges into matching refs. Takes no arguments; write block_merges {}. Rulesets of kind push_branch, push_tag, or push_repository only. (see below for nested schema)'
+            bypass_actor: (Block List) Principals that may bypass this ruleset. At most 15 entries. Set exactly one of user, team, app, or origin_role. Update replaces the full list. (see below for nested schema)
+            bypass_mode: '(String) When the bypass applies: always, or pull_request_only.'
+            deletion: '(Block, Optional) Push rule: block deleting matching refs. Takes no arguments; write deletion {}. Rulesets of kind push_branch, push_tag, or push_repository only. (see below for nested schema)'
+            deletion_protection: (Boolean) When true, Terraform will not delete this ruleset. That includes terraform destroy and replacements caused by changing owner or repo. Set to false and apply before destroying or moving the ruleset. Null is treated as protected.
+            description: (String) Ruleset description. An empty string clears the description.
+            dismiss_stale_reviews_on_push: (Boolean) Dismiss existing approvals when new commits are pushed to the pull request.
+            enforcement: '(String) Enforcement mode: active, evaluate, or disabled. disabled does not enforce the ruleset and requires allow_unenforced. evaluate records violations without blocking.'
+            excluded_ref_names: (List of String) Ref name patterns this ruleset excludes. Same pattern language and 64-entry cap as included_ref_names.
+            group_key: (String) Check group key the actor reports under.
+            group_public_id: (String) Group public ID. Required when the team block is set.
+            id: (String) Stable Origin ruleset ID.
+            included_ref_names: (List of String) Ref name patterns this ruleset includes. Supports globs and the tokens ~ALL and ~DEFAULT_BRANCH. Must contain at least one pattern, unless allow_unenforced is true and this is an explicit empty list. At most 64 entries. An empty list matches no refs.
+            kind: '(String) Ruleset kind: merge_branch, push_branch, push_tag, or push_repository. Changing kind while deletion_protection is true is rejected, because it retargets the operation this ruleset protects.'
+            name: (String) Ruleset name.
+            negate: (Boolean) When true, ref names that match the pattern are rejected instead of required. Omit it to use the Origin default.
+            non_fast_forward: '(Block, Optional) Push rule: block force pushes to matching refs. Takes no arguments; write non_fast_forward {}. Rulesets of kind push_branch, push_tag, or push_repository only. (see below for nested schema)'
+            organization_public_id: (String) Organization public ID. Required when the team block is set.
+            origin_role: (Block, Optional) Bypass holders of a policy-backed Origin role. (see below for nested schema)
+            owner: (String) Owner slug of the repository. Changing this replaces the ruleset, which deletes the existing one. Blocked while deletion_protection is true. Use "_" with the repository ID in repo to address the repository by its stable ID.
+            pattern: (String) Pattern the ref name is matched against. Required when the ref_name_pattern block is set.
+            pull_request: '(Block, Optional) Merge rule: require a pull request before merging. Every argument is optional; omitted arguments use the Origin default. Rulesets of kind merge_branch only. (see below for nested schema)'
+            ref_name_pattern: '(Block, Optional) Push rule: restrict ref names that can be created or updated. Rulesets of kind push_branch, push_tag, or push_repository only. (see below for nested schema)'
+            repo: (String) Repository name within the owner. Changing this replaces the ruleset, which deletes the existing one. Blocked while deletion_protection is true.
+            require_branch_up_to_date: '(Block, Optional) Merge rule: require the pull request head to be up to date with the base branch before merging. Takes no arguments; write require_branch_up_to_date {}. Rulesets of kind merge_branch only. (see below for nested schema)'
+            require_code_owner_review: (Boolean) Require an approving review from a code owner of every changed file.
+            require_last_push_approval: (Boolean) Require the most recent push to be approved by someone other than the person who pushed it.
+            require_status_checks: '(Block, Optional) Merge rule: require the listed checks to pass on the head commit before merging. Rulesets of kind merge_branch only. (see below for nested schema)'
+            required_approving_review_count: (Number) Number of approving reviews required before the pull request can merge, from 0 to 50.
+            required_check: (Block List) A check that must pass, identified by the actor that reports it and its group key. Repeat the block for each required check. (see below for nested schema)
+            required_linear_history: '(Block, Optional) Push rule: block merge commits so matching refs keep a linear history. Takes no arguments; write required_linear_history {}. Rulesets of kind push_branch, push_tag, or push_repository only. (see below for nested schema)'
+            required_review_thread_resolution: (Boolean) Require every review thread to be resolved before merging.
+            role: '(String) Required when the origin_role block is set. Role: namespace_admin, repository_admin, or repository_write. repository_write applies to every principal with write access and requires allow_broad_bypass.'
+            rule: '(Block List) Protection rules in this ruleset. Each rule block sets exactly one typed block: pull_request, require_status_checks, require_branch_up_to_date, deletion, non_fast_forward, block_direct_updates, or required_linear_history. Merge rules require kind merge_branch; push rules require a push_* kind. Must contain at least one rule, unless allow_unenforced is true. At most 20 entries. Update replaces the full list; a rule omitted from config is removed. (see below for nested schema)'
+            run_key: (String) Specific check run key within the group. Omit it to require the group as a whole.
+            team: (Block, Optional) Bypass a team principal, identified by immutable public IDs rather than slugs. (see below for nested schema)
+            user: (Block, Optional) Bypass a user principal. (see below for nested schema)
+        importStatements:
+            - terraform import cursor_origin_repo_ruleset.main acme/rocket/rs_01k2ja2000e0080000000000t7
+    cursor_origin_ssh_certificate_authority:
+        subCategory: ""
+        description: 'Manages one SSH certificate authority an Origin namespace trusts: members of the owning team can use git over SSH on the namespace''s repositories with user certificates the authority signed. The Origin API has no update for an authority: changing namespace or the key itself replaces it, name is fixed once the authority is added, and removing an authority invalidates every certificate it signed. deletion_protection defaults to true, so Terraform will not remove or replace the authority until that is set to false and applied. Rotate a key with lifecycle { create_before_destroy = true } so the new authority exists before the old one is removed; while the namespace requires certificates its last authority cannot be removed.'
+        name: cursor_origin_ssh_certificate_authority
+        title: cursor_origin_ssh_certificate_authority Resource - cursor
+        examples:
+            - name: production
+              manifest: |-
+                {
+                  "deletion_protection": true,
+                  "lifecycle": [
+                    {
+                      "create_before_destroy": true
+                    }
+                  ],
+                  "name": "Acme production CA",
+                  "namespace": "acme",
+                  "public_key": "${file(\"${path.module}/acme-ssh-ca.pub\")}"
+                }
+        argumentDocs:
+            created_at: (String) RFC 3339 time the authority was added.
+            deletion_protection: (Boolean) When true, Terraform will not remove this authority. That includes terraform destroy and replacements caused by changing namespace or the key. Set to false and apply before destroying or rotating the authority. Null is treated as protected.
+            fingerprint: (String) SHA-256 fingerprint of the public key as SHA256:, the form ssh-keygen -l prints.
+            id: (String) Origin-assigned authority ID (nsca_...).
+            key_type: (String) OpenSSH key type of the public key, for example ssh-ed25519.
+            name: (String) Label for the authority, at most 255 characters. Set when the authority is added; the Origin API has no rename, so a later change is rejected at plan time (terraform apply -replace included). To relabel, remove the authority and add it again with the new name, which destroys it first; to accept renames made elsewhere, use lifecycle { ignore_changes = [name] }.
+            namespace: (String) Slug of the team namespace that trusts the authority. Required unless the deprecated owner is set. Changing this replaces the authority. Blocked while deletion_protection is true.
+            owner: (String, Deprecated) Deprecated alias of namespace. Use namespace instead; if both are set they must match.
+            public_key: '(String) The authority''s public key as one OpenSSH authorized_keys line: <key_type>  [comment]. Accepted key types are ssh-ed25519, ecdsa-sha2-nistp256, ecdsa-sha2-nistp384, ecdsa-sha2-nistp521, and ssh-rsa with at least 2048 bits; certificates are rejected. Changing the key replaces the authority, which is blocked while deletion_protection is true; changing only the comment or whitespace does not.'
+        importStatements:
+            - |-
+              terraform import cursor_origin_ssh_certificate_authority.production acme:nsca_01k2ja2000e0080000000000s5
+              terraform import cursor_origin_ssh_certificate_authority.production acme:SHA256:D5vlIclvaSZlwq4gmckavfLE7n7F542Eyhk/PvXkRq0
+    cursor_origin_ssh_certificate_requirement:
+        subCategory: ""
+        description: 'Manages whether an Origin namespace requires SSH certificates. While required, git over SSH on the namespace''s repositories accepts only certificates from the namespace''s authorities: SSH keys registered by users and user API keys over HTTPS are refused. Requiring certificates needs at least one cursor_origin_ssh_certificate_authority on the namespace, so reference one (for example through namespace) or use depends_on; that also orders destroy so the flag is cleared before the last authority is removed. One resource per namespace. Destroying it sets the flag back to false; deletion_protection defaults to true, so Terraform will not destroy or replace it until that is set to false and applied.'
+        name: cursor_origin_ssh_certificate_requirement
+        title: cursor_origin_ssh_certificate_requirement Resource - cursor
+        examples:
+            - name: acme
+              manifest: |-
+                {
+                  "deletion_protection": true,
+                  "namespace": "${cursor_origin_ssh_certificate_authority.production.namespace}",
+                  "require_certificates": true
+                }
+              references:
+                namespace: cursor_origin_ssh_certificate_authority.production.namespace
+        argumentDocs:
+            deletion_protection: (Boolean) When true, Terraform will not destroy this resource, which would clear the flag. That includes terraform destroy and replacements caused by changing namespace. Set to false and apply before destroying or moving it. Null is treated as protected.
+            id: (String) The namespace slug.
+            namespace: (String) Slug of the team namespace. Required unless the deprecated owner is set. Changing this replaces the resource, which clears the flag on the old namespace. Blocked while deletion_protection is true.
+            owner: (String, Deprecated) Deprecated alias of namespace. Use namespace instead; if both are set they must match.
+            require_certificates: (Boolean) True to require SSH certificates on the namespace's repositories.
+        importStatements:
+            - terraform import cursor_origin_ssh_certificate_requirement.acme acme
+    cursor_platform_workflow:
+        subCategory: ""
+        description: 'Manages a Cursor Automation: a prompt plus triggers (pull requests, pushes, CI completions, cron, Slack, Linear, webhooks, PagerDuty, Sentry, Microsoft Teams) and actions (PR comments, PRs, reviewers, check runs, MCP servers, Slack, Microsoft Teams).'
+        name: cursor_platform_workflow
+        title: cursor_platform_workflow Resource - cursor
+        examples:
+            - name: example_review
+              manifest: |-
+                {
+                  "action": [
+                    {
+                      "pr_comment": {
+                        "allow_approve": false,
+                        "allow_inline_comments": true
+                      }
+                    },
+                    {
+                      "manage_check_run": {}
+                    },
+                    {
+                      "resolve_review_threads": {}
+                    },
+                    {
+                      "mcp": {
+                        "server": "example-mcp-server"
+                      }
+                    }
+                  ],
+                  "description": "Reviews pull requests and posts inline comments.",
+                  "enabled": true,
+                  "model": "gpt-5.5",
+                  "name": "Example review automation",
+                  "private_worker": {
+                    "labels": {
+                      "pool": "example-reviewers",
+                      "repo": "example-org/example-repo"
+                    }
+                  },
+                  "prompt": "${file(\"prompt.md\")}",
+                  "scope": "team",
+                  "trigger": [
+                    {
+                      "git_pull_request": {
+                        "ignore_draft_prs": true,
+                        "pr_action": "opened",
+                        "repos": [
+                          "example-org/example-repo"
+                        ]
+                      }
+                    }
+                  ]
+                }
+            - name: example_slack_triage
+              manifest: |-
+                {
+                  "action": [
+                    {
+                      "slack": {
+                        "channels": [
+                          "C0123456789",
+                          "C9876543210"
+                        ]
+                      }
+                    }
+                  ],
+                  "disabled_default_tools": [
+                    "open_git_pr"
+                  ],
+                  "git_repo": "github.com/example-org/example-repo",
+                  "model_selection": {
+                    "model_id": "auto-smart",
+                    "parameters": [
+                      {
+                        "id": "optimize_for",
+                        "value": "cost"
+                      }
+                    ]
+                  },
+                  "name": "Triage Slack reactions",
+                  "prompt": "Investigate the message that received the reaction and reply in thread.",
+                  "trigger": [
+                    {
+                      "slack_reaction_added": {
+                        "channels": [
+                          "C0123456789",
+                          "C9876543210"
+                        ],
+                        "emoji_name": "eyes"
+                      }
+                    },
+                    {
+                      "slack_mention": {
+                        "channels": [
+                          "C0123456789"
+                        ]
+                      }
+                    },
+                    {
+                      "slack": {
+                        "channels": [
+                          "C0123456789",
+                          "C9876543210"
+                        ],
+                        "message_contains": "triage",
+                        "top_level_only": true
+                      }
+                    },
+                    {
+                      "git_label": {
+                        "label_name": "triage",
+                        "on_added": true,
+                        "pull_requests": true,
+                        "repos": [
+                          "example-org/example-repo"
+                        ]
+                      }
+                    }
+                  ]
+                }
+            - name: example_incidents
+              manifest: |-
+                {
+                  "action": [
+                    {
+                      "git_pr": {}
+                    }
+                  ],
+                  "git_repo": "github.com/example-org/example-repo",
+                  "model_selection": {
+                    "model_id": "auto-smart",
+                    "parameters": [
+                      {
+                        "id": "optimize_for",
+                        "value": "balanced"
+                      }
+                    ]
+                  },
+                  "name": "Incident responder",
+                  "prompt": "Summarise the incident and open a PR with a proposed fix.",
+                  "trigger": [
+                    {
+                      "pagerduty": {
+                        "incident_triggered": {},
+                        "service_ids": [
+                          "PABC123"
+                        ]
+                      }
+                    },
+                    {
+                      "sentry": {
+                        "issue_created": {},
+                        "project_ids": [
+                          "123456"
+                        ]
+                      }
+                    }
+                  ]
+                }
+        argumentDocs:
+            action: (Attributes List) Actions the automation can perform. Each action block specifies one action type. (see below for nested schema)
+            allow_approve: (Boolean) If true, the agent can approve or dismiss approvals on the PR using the PR comment tool.
+            allow_inline_comments: (Boolean) If true, the agent can post a PR review with inline comments on specific diff lines; if false or unset, only a single top-level comment is posted.
+            approve_pr: '(Attributes, Deprecated) Deprecated: allow the agent to approve the PR. Use pr_comment.allow_approve instead. (see below for nested schema)'
+            block_unauthenticated_slack_users: (Boolean) If true, only Slack users who linked Cursor can trigger. Omit/false = anyone (default).
+            block_unauthenticated_teams_users: (Boolean) If true, only Microsoft Teams users who linked Cursor can trigger. Omit/false = anyone (default).
+            branch: (String) If set, trigger on CI completion for this branch (e.g. "main") instead of on PRs. user_allowlist and ignore_base_failures are ignored in branch mode.
+            channel: (String, Deprecated) Deprecated single Slack channel ID. Always equal to channels[0]; omit it and set channels instead.
+            channel_id: (String) Microsoft Teams channel ID to post to. Mirrors the slack action's channel field.
+            channel_ids: (List of String) Optional Microsoft Teams channel IDs (e.g. 19:abc@thread.tacv2). When empty, fires for any channel in the configured team(s).
+            channel_name_contains: (String) Only trigger if the new channel name contains this text (case-insensitive).
+            channels: (List of String) Slack channel IDs that fire the trigger (e.g. C0123456789). Must not be empty or contain duplicates; when only channel is set this is computed as [channel]. One of channels or channel is required.
+            comment_contains: (String) Only trigger if the comment body contains this text (case-insensitive). Only used when pr_action is "commented".
+            comment_contains_is_regex: (Boolean) If true, comment_contains is treated as a regex pattern (case-insensitive).
+            completion_reaction_custom_emoji: (String) Custom Slack reaction emoji in ":emoji_name:" form. Only used when completion_reaction_mode is "custom".
+            completion_reaction_mode: '(String) Controls the emoji reaction added to the triggering Slack message when the automation completes successfully: "on" (default Cursor reaction), "off" (no reaction), or "custom" (use completion_reaction_custom_emoji). Leave unset to use the Cursor default.'
+            condition: '(String) Which CI outcome fires the trigger: "failure", "success", or "any". Server default applies if unset.'
+            created_at: (Number) Unix timestamp (seconds) when the automation was created.
+            cron: (Attributes) Trigger on a cron schedule. (see below for nested schema)
+            cycle_ids: (List of String) Optional Linear cycle IDs to match.
+            description: (String) Optional free-text description shown in the Cursor dashboard.
+            disabled_default_tools: '(List of String) Default automation tools to withhold from the agent. Supported values: "open_git_pr". Leave unset to keep the platform defaults.'
+            effort_level: '(String) Effort level for the prompt: "standard" or "hard". Defaults to standard if unset.'
+            emoji_name: (String) Slack emoji short name without colons, lowercase (e.g. "thumbsup", "white_check_mark").
+            enabled: (Boolean) Whether the automation is enabled.
+            end_of_cycle: (Attributes) Trigger at the end of a Linear cycle. (see below for nested schema)
+            environment_public_id: (String) Public ID of the Cloud Agent environment this automation should run in.
+            generalized: (Boolean) If true, the agent can list and post to any team/channel dynamically.
+            git_branch: (String) Git branch for non-git triggers. Defaults to main.
+            git_ci_completed: (Attributes) Trigger when all CI checks complete on a PR (PR mode) or a specific branch (branch mode). (see below for nested schema)
+            git_label: (Attributes) Trigger when a label is added to or removed from a GitHub pull request or issue. (see below for nested schema)
+            git_pr: (Attributes) Create a pull request. (see below for nested schema)
+            git_pull_request: (Attributes) Trigger on GitHub pull request events. (see below for nested schema)
+            git_push: (Attributes) Trigger on git push events. (see below for nested schema)
+            git_repo: (String) Git repository for non-git triggers (cron, slack, linear). E.g. github.com/org/repo.
+            id: (String) Automation ID.
+            ignore_base_failures: (Boolean) If true, ignore CI failures that also exist on the base branch. Only applies in PR mode.
+            ignore_draft_prs: (Boolean) Do not trigger on draft PRs.
+            incident_acknowledged: (Attributes) Trigger when an incident is acknowledged. (see below for nested schema)
+            incident_any: (Attributes) Trigger on any incident event (triggered, acknowledged, resolved, escalated). (see below for nested schema)
+            incident_escalated: (Attributes) Trigger when an incident is escalated. (see below for nested schema)
+            incident_resolved: (Attributes) Trigger when an incident is resolved. (see below for nested schema)
+            incident_triggered: (Attributes) Trigger when an incident is triggered. (see below for nested schema)
+            issue_any: (Attributes) Trigger on any Sentry issue event. (see below for nested schema)
+            issue_archived: (Attributes) Trigger when a Sentry issue is archived. (see below for nested schema)
+            issue_assigned: (Attributes) Trigger when a Sentry issue is assigned. (see below for nested schema)
+            issue_created: (Attributes) Trigger when a Linear issue is created. (see below for nested schema)
+            issue_resolved: (Attributes) Trigger when a Sentry issue is resolved. (see below for nested schema)
+            issue_unresolved: (Attributes) Trigger when a Sentry issue is marked unresolved. (see below for nested schema)
+            issues: (Boolean) Watch issue labels. At least one of pull_requests/issues must be true. Defaults to false.
+            label_name: (String) Case-insensitive label name filter. Omit to match any label.
+            labels: (Map of String) Private-worker selector labels. Label keys and values are matched exactly.
+            linear: (Attributes) Trigger on Linear events. (see below for nested schema)
+            manage_check_run: (Attributes) Create and resolve a GitHub check run on the PR for each automation run. Only relevant for git_pull_request triggers; the check run lifecycle is always system-managed. (see below for nested schema)
+            max_mode: (Boolean) Run the model in max mode. Defaults to true and is reported back as true; the server currently rejects false.
+            mcp: (Attributes) Enable an MCP server for this automation. (see below for nested schema)
+            memory_enabled: (Boolean) Enable the AutomationMemory tool, giving the agent persistent memory across runs.
+            message_contains: (String) Only trigger if message contains this text (case-insensitive).
+            message_contains_is_regex: (Boolean) If true, message_contains is treated as a regex pattern (case-insensitive).
+            microsoft_teams: (Attributes) Trigger on Microsoft Teams channel messages. (see below for nested schema)
+            microsoft_teams_channel_created: (Attributes) Trigger when a new Microsoft Teams channel is created in a configured team. (see below for nested schema)
+            model: '(String) Legacy model slug (e.g. claude-4.6-opus-high-thinking, gpt-4o). If unset, the server assigns a default model. Cannot be combined with model_selection: when model_selection is set the server derives this value from it.'
+            model_id: '(String) Catalog model ID (e.g. "auto-smart"). Use the canonical ID: the server rejects unknown IDs and rewrites aliases, which would show up as a diff.'
+            model_selection: '(Attributes) Structured model choice: a catalog model ID plus parameters the legacy model slug cannot carry. Use it to pick an Auto tier, e.g. model_id = "auto-smart" with parameters = [{ id = "optimize_for", value = "cost" }] (Auto Cost) or value = "balanced" (Auto Balance) or "intelligence". Takes priority over model at run time; leave model unset when using it. (see below for nested schema)'
+            name: (String) Display name for the automation.
+            on_added: (Boolean) Fire when a label is added. At least one of on_added/on_removed must be true. Defaults to false.
+            on_removed: (Boolean) Fire when a label is removed. At least one of on_added/on_removed must be true. Defaults to false.
+            only_owner_reactions: (Boolean) If true, only the automation owner's own linked Slack user can trigger it. Stricter than block_unauthenticated_slack_users.
+            orgs: (List of String) GitHub orgs to watch (e.g. example-org).
+            pagerduty: (Attributes) Trigger on PagerDuty incident events. Exactly one of incident_triggered, incident_acknowledged, incident_resolved, incident_escalated, or incident_any must be set. (see below for nested schema)
+            parameters: (Attributes List) Parameter values selecting a model variant, e.g. { id = "optimize_for", value = "cost" }. Parameter IDs must be unique. When omitted the server picks the model's default variant and reports its parameters here. (see below for nested schema)
+            post_as_thread: (Boolean) If true, post a parent message with the automation name and reply in the thread.
+            pr_action: '(String) PR action to trigger on: "opened", "pushed", "merged", "commented". Triggers on opened+pushed if unset.'
+            pr_comment: (Attributes) Post a comment on the PR. (see below for nested schema)
+            private_worker: (Attributes) Route this automation to private workers. An empty object targets any private worker; labels narrow the eligible workers. (see below for nested schema)
+            project_ids: (List of String) Optional Linear project IDs to scope issue events.
+            prompt: (String) The prompt text that defines what the agent should do.
+            pull_requests: (Boolean) Watch pull request labels. At least one of pull_requests/issues must be true. Defaults to false.
+            read_microsoft_teams: (Attributes) Give the agent read-only access to Microsoft Teams channels (ListMicrosoftTeamsChannels, ReadMicrosoftTeamsMessages tools). (see below for nested schema)
+            read_slack: (Attributes) Give the agent read-only access to public Slack channels (ListSlackChannels, ReadSlackMessages tools). (see below for nested schema)
+            repo: (String) Repository to watch.
+            repos: (List of String) GitHub repos to watch (e.g. org/repo). At least one is required.
+            request_reviewers: (Attributes) Request reviewers on the PR. (see below for nested schema)
+            resolve_review_threads: (Attributes) Let the agent mark its own prior PR review threads as addressed and resolve them on GitHub (ResolveReviewThreads tool). (see below for nested schema)
+            respond_in_thread: (Boolean) If true, respond in the thread of the triggering Microsoft Teams message (Teams triggers only).
+            schedule: (String) Cron expression (e.g. 0 9 * * *).
+            scope: '(String) Automation ownership scope: "user", "team", "team_visible", "team_editable_user", or "team_editable". "user" is private (owner and admins only), "team" is shared (team admins can edit, runs as team service account), "team_visible" is viewable by team (team can view, only owner can edit, runs as owner), "team_editable_user" is editable by the team but still runs as the creator user, and "team_editable" is editable by the team and runs as the team service account. Defaults to "user" when unset.'
+            sentry: (Attributes) Trigger on Sentry issue webhooks. Exactly one of issue_created, issue_resolved, issue_assigned, issue_archived, issue_unresolved, or issue_any must be set. The Cursor Sentry integration must be connected for the owner before the automation can be saved. (see below for nested schema)
+            server: (String) MCP server name.
+            server_id: (Number) Stable MCP server ID. When set, the server is resolved by ID; server remains for display and backwards compatibility.
+            service_ids: (List of String) Optional PagerDuty service IDs to scope the trigger to. Empty fires for all services.
+            skip_install: (Boolean) Skip user install commands and cloud testing.
+            slack: (Attributes) Trigger on Slack messages. (see below for nested schema)
+            slack_any_reaction_added: (Attributes) Trigger when any emoji reaction is added to a message in a Slack channel. (see below for nested schema)
+            slack_channel_created: (Attributes) Trigger when a public Slack channel is created. (see below for nested schema)
+            slack_mention: (Attributes) Trigger when the Cursor Slack app is mentioned in a Slack channel. (see below for nested schema)
+            slack_reaction_added: (Attributes) Trigger when a specific emoji reaction is added to a message in a Slack channel. (see below for nested schema)
+            status_changed: (Attributes) Trigger when a Linear issue status changes. (see below for nested schema)
+            status_ids: (List of String) Optional Linear status IDs to match.
+            team_id: (Number) Numeric Cursor team ID to create and read the automation under. When unset, the team associated with the token is used. Requires a user token that is a member (or org admin) of the team; service-account tokens must leave this unset. Changing it between two set values forces a new automation because an automation cannot move between teams.
+            team_ids: (List of String) Optional Linear team IDs to scope cycle events.
+            tenant_id: (String) AAD tenant GUID hosting the team.
+            top_level_only: (Boolean) If true, only top-level channel messages fire the trigger; thread replies are ignored. When unset the server defaults to true for triggers without message_contains and leaves keyword/regex triggers firing on replies. Set false explicitly to receive thread replies on a broad trigger.
+            trigger: (Attributes List) One or more triggers that start the automation. (see below for nested schema)
+            updated_at: (Number) Unix timestamp (seconds) when the automation was last updated.
+            user_allowlist: (List of String) Git usernames allowed to trigger this automation. Empty means all users.
+            value: (String) Parameter value. Enum parameters take one of their enum values (e.g. "cost", "balanced", "intelligence" for optimize_for); booleans take "true"/"false".
+            webhook: (Attributes) Trigger on generic webhook POST requests. (see below for nested schema)
+        importStatements:
+            - terraform import cursor_platform_workflow.example_review 2a8efc75-f628-4306-aa8f-36d7e9ae9f3d
