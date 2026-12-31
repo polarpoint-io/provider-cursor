@@ -118,12 +118,24 @@ $(TERRAFORM): check-terraform-version
 	@rm -fr $(TOOLS_HOST_DIR)/tmp-terraform
 	@$(OK) installing terraform $(HOSTOS)-$(HOSTARCH)
 
+# Cursor publishes releases on GitHub that the Terraform registry does not have,
+# 0.9.1 among them. Take the provider from the GitHub release instead, check it
+# against the release's checksums, and give it to Terraform as a local mirror.
+TERRAFORM_PROVIDER_ZIP := terraform-provider-cursor_$(TERRAFORM_PROVIDER_VERSION)_$(SAFEHOST_PLATFORM).zip
+TERRAFORM_PROVIDER_RELEASE := $(TERRAFORM_PROVIDER_REPO)/releases/download/v$(TERRAFORM_PROVIDER_VERSION)
+TERRAFORM_MIRROR := $(TERRAFORM_WORKDIR)/mirror
+TERRAFORM_MIRROR_DIR := $(TERRAFORM_MIRROR)/registry.terraform.io/$(TERRAFORM_PROVIDER_SOURCE)
+
 $(TERRAFORM_PROVIDER_SCHEMA): $(TERRAFORM)
 	@$(INFO) generating provider schema for $(TERRAFORM_PROVIDER_SOURCE) $(TERRAFORM_PROVIDER_VERSION)
-	@mkdir -p $(TERRAFORM_WORKDIR)
+	@rm -rf $(TERRAFORM_WORKDIR) && mkdir -p $(TERRAFORM_MIRROR_DIR)
+	@curl -fsSL $(TERRAFORM_PROVIDER_RELEASE)/$(TERRAFORM_PROVIDER_ZIP) -o $(TERRAFORM_MIRROR_DIR)/$(TERRAFORM_PROVIDER_ZIP) || $(FAIL)
+	@curl -fsSL $(TERRAFORM_PROVIDER_RELEASE)/terraform-provider-cursor_$(TERRAFORM_PROVIDER_VERSION)_SHA256SUMS -o $(TERRAFORM_WORKDIR)/SHA256SUMS || $(FAIL)
+	@cd $(TERRAFORM_MIRROR_DIR) && grep " $(TERRAFORM_PROVIDER_ZIP)$$" $(TERRAFORM_WORKDIR)/SHA256SUMS | shasum -a 256 -c - >/dev/null || $(FAIL)
+	@echo 'provider_installation { filesystem_mirror { path = "$(TERRAFORM_MIRROR)" } }' > $(TERRAFORM_WORKDIR)/terraformrc
 	@echo '{"terraform":[{"required_providers":[{"provider":{"source":"'"$(TERRAFORM_PROVIDER_SOURCE)"'","version":"'"$(TERRAFORM_PROVIDER_VERSION)"'"}}],"required_version":"'"$(TERRAFORM_VERSION)"'"}]}' > $(TERRAFORM_WORKDIR)/main.tf.json
-	@$(TERRAFORM) -chdir=$(TERRAFORM_WORKDIR) init > $(TERRAFORM_WORKDIR)/terraform-logs.txt 2>&1
-	@$(TERRAFORM) -chdir=$(TERRAFORM_WORKDIR) providers schema -json=true > $(TERRAFORM_PROVIDER_SCHEMA) 2>> $(TERRAFORM_WORKDIR)/terraform-logs.txt
+	@TF_CLI_CONFIG_FILE=$(TERRAFORM_WORKDIR)/terraformrc $(TERRAFORM) -chdir=$(TERRAFORM_WORKDIR) init > $(TERRAFORM_WORKDIR)/terraform-logs.txt 2>&1 || { cat $(TERRAFORM_WORKDIR)/terraform-logs.txt; $(FAIL); }
+	@TF_CLI_CONFIG_FILE=$(TERRAFORM_WORKDIR)/terraformrc $(TERRAFORM) -chdir=$(TERRAFORM_WORKDIR) providers schema -json=true > $(TERRAFORM_PROVIDER_SCHEMA) 2>> $(TERRAFORM_WORKDIR)/terraform-logs.txt || { cat $(TERRAFORM_WORKDIR)/terraform-logs.txt; $(FAIL); }
 	@$(OK) generating provider schema for $(TERRAFORM_PROVIDER_SOURCE) $(TERRAFORM_PROVIDER_VERSION)
 
 pull-docs:
